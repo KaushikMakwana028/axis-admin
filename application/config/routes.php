@@ -83,6 +83,15 @@ $route['sub-category/(:any)'] = 'sub_category/$1';
 // Profile
 $route['profile'] = 'profile/index';
 
+// User Management (Admin)
+$route['user'] = 'user/index';
+$route['users'] = 'user/index';
+$route['user/detail/(:num)'] = 'user/detail/$1';
+$route['user/view/(:num)'] = 'user/detail/$1';
+$route['user/status/(:num)'] = 'user/status/$1';
+$route['user/delete/(:num)'] = 'user/delete/$1';
+$route['admin/users'] = 'user/index';
+
 // Backwards compatibility aliases for /admin routes
 $route['admin'] = 'dashboard/index';
 $route['admin/login'] = 'login/index';

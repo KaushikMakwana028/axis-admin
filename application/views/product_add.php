@@ -586,6 +586,254 @@
         box-shadow: 0 10px 24px -14px rgba(15, 23, 42, .2);
     }
 
+    .file-attachment-row.has-error {
+        background: #fef2f2 !important;
+        border-color: #ef4444 !important;
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14) !important;
+    }
+
+    .file-attachment-row.has-error .ap-row-no {
+        color: #b91c1c;
+    }
+
+    .file-attachment-row.has-error .ap-row-no::before {
+        background: #dc2626;
+    }
+
+    .file-attachment-row.has-error .file-picked-chip {
+        color: #9f1239;
+        background: #fff1f2;
+        border-color: #fecdd3;
+    }
+
+    .file-attachment-row.has-error .file-picked-chip .ap-chip-size {
+        color: #be123c;
+    }
+
+    .file-attachment-row.has-error .file-picked-chip .ap-chip-ext {
+        color: #9f1239;
+        border-color: #fecdd3;
+    }
+
+    /* Sleek Compact Toast (replaces oversized Swal toast) */
+    .ap-toast-stack {
+        position: fixed;
+        top: 80px;
+        right: 18px;
+        z-index: 100000;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: min(380px, calc(100vw - 28px));
+        pointer-events: none;
+    }
+
+    .ap-toast {
+        pointer-events: auto;
+        display: flex;
+        align-items: flex-start;
+        gap: .7rem;
+        padding: .75rem .95rem;
+        background: #ffffff;
+        border: 1px solid var(--ap-line);
+        border-left: 4px solid var(--ap-primary);
+        border-radius: 14px;
+        box-shadow: 0 14px 32px -10px rgba(15, 23, 42, .22);
+        animation: apToastIn .22s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .ap-toast.is-success {
+        border-left-color: #10b981;
+    }
+
+    .ap-toast.is-error {
+        border-left-color: #ef4444;
+    }
+
+    .ap-toast-ico {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .85rem;
+        flex-shrink: 0;
+        background: var(--ap-primary-light);
+        color: var(--ap-primary-dark);
+    }
+
+    .ap-toast.is-success .ap-toast-ico {
+        background: #ecfdf5;
+        color: #059669;
+    }
+
+    .ap-toast.is-error .ap-toast-ico {
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+    .ap-toast-body {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .ap-toast-title {
+        margin: 0;
+        font-size: .82rem;
+        font-weight: 700;
+        color: var(--ap-ink);
+        line-height: 1.3;
+    }
+
+    .ap-toast-desc {
+        margin: .15rem 0 0;
+        font-size: .75rem;
+        color: var(--ap-muted);
+        line-height: 1.4;
+    }
+
+    .ap-toast-close {
+        background: none;
+        border: none;
+        color: var(--ap-faint);
+        font-size: .85rem;
+        padding: 2px 4px;
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .ap-toast-close:hover {
+        color: var(--ap-ink);
+    }
+
+    @keyframes apToastIn {
+        from {
+            opacity: 0;
+            transform: translateY(-8px) scale(.97);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    .ap-row-error-msg {
+        display: flex;
+        align-items: flex-start;
+        gap: .5rem;
+        margin-top: .75rem;
+        padding: .6rem .85rem;
+        font-size: .78rem;
+        font-weight: 500;
+        line-height: 1.45;
+        color: #b91c1c;
+        background: #fee2e2;
+        border: 1px solid #fca5a5;
+        border-radius: 10px;
+    }
+
+    .ap-row-error-msg i {
+        margin-top: .18rem;
+        flex-shrink: 0;
+    }
+
+    .upload-zone.has-error {
+        border-color: #ef4444 !important;
+        background: #fef2f2 !important;
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14) !important;
+    }
+
+    /* Quick Multi-File Dropzone & Bottom Add Strip */
+    .ap-multi-drop {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: .75rem 1rem;
+        padding: .9rem 1.1rem;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, var(--ap-primary-light) 0%, #ffffff 70%);
+        border: 1.5px dashed var(--ap-peach-line);
+        border-radius: 14px;
+        cursor: pointer;
+        transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+
+    .ap-multi-drop:hover,
+    .ap-multi-drop.is-dragover {
+        border-color: var(--ap-primary);
+        box-shadow: 0 0 0 4px var(--ap-ring);
+        background: var(--ap-primary-light);
+    }
+
+    .ap-multi-drop-info {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        min-width: 0;
+        flex: 1 1 240px;
+    }
+
+    .ap-multi-drop-ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        background: #fff;
+        color: var(--ap-primary-dark);
+        border: 1px solid var(--ap-peach-line);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+
+    .ap-multi-drop-title {
+        margin: 0;
+        font-size: .86rem;
+        font-weight: 700;
+        color: var(--ap-ink);
+    }
+
+    .ap-multi-drop-sub {
+        margin: .1rem 0 0;
+        font-size: .75rem;
+        color: var(--ap-muted);
+    }
+
+    .ap-rows-footer-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .65rem;
+        margin-top: .9rem;
+    }
+
+    .ap-add-row-footer-btn {
+        flex: 1 1 220px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .5rem;
+        padding: .75rem 1rem;
+        font-size: .84rem;
+        font-weight: 600;
+        color: var(--ap-primary-dark);
+        background: #fffaf7;
+        border: 1.5px dashed var(--ap-peach-line);
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+    .ap-add-row-footer-btn:hover {
+        color: #fff;
+        background: var(--ap-primary);
+        border-style: solid;
+        border-color: var(--ap-primary);
+        box-shadow: 0 8px 18px -10px var(--ap-primary);
+    }
+
     .ap-row-head {
         display: flex;
         align-items: center;
@@ -1229,7 +1477,7 @@
         </div>
     </div>
 
-    <form action="<?= base_url('product/save') ?>" method="POST" enctype="multipart/form-data" autocomplete="off" id="addProductForm">
+    <form action="<?= base_url('product/save') ?>" method="POST" enctype="multipart/form-data" autocomplete="off" id="addProductForm" novalidate>
         <div class="row g-4">
             <!-- Left Column: Media & Primary Details -->
             <div class="col-12 col-lg-8">
@@ -1263,6 +1511,7 @@
 
                         <input type="file" id="productImageInput" name="image" accept="image/*" class="d-none">
                     </div>
+                    <div id="imageErrorSlot"></div>
                 </div>
 
                 <!-- 2. Basic Information Card -->
@@ -1320,6 +1569,21 @@
                         </div>
                     </div>
 
+                    <!-- Quick Multi-File Batch Drop / Picker -->
+                    <div class="ap-multi-drop" id="multiFileDropzone" role="button" tabindex="0" aria-label="Drop or select multiple digital files">
+                        <div class="ap-multi-drop-info">
+                            <span class="ap-multi-drop-ico"><i class="fa-solid fa-layer-group"></i></span>
+                            <div>
+                                <p class="ap-multi-drop-title">Drop multiple files here or browse all at once</p>
+                                <p class="ap-multi-drop-sub">Select multiple formats (.cdr, .dxf, .ai, .svg, .pdf, .zip) together — rows and types fill automatically.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="ap-btn ap-btn-sm ap-btn-outline" id="multiFileBrowseBtn">
+                            <i class="fa-solid fa-folder-open"></i> Choose Multiple Files
+                        </button>
+                        <input type="file" id="multiFilePicker" multiple class="d-none">
+                    </div>
+
                     <div id="fileRowsContainer">
                         <!-- Default Initial File Row -->
                         <div class="file-attachment-row">
@@ -1350,7 +1614,15 @@
                                 </div>
                             </div>
                             <div class="ap-chip-slot"></div>
+                            <div class="ap-row-error-slot"></div>
                         </div>
+                    </div>
+
+                    <!-- Bottom Action Bar (No scrolling back up!) -->
+                    <div class="ap-rows-footer-actions">
+                        <button type="button" class="ap-add-row-footer-btn" id="addFileRowBtnBottom">
+                            <i class="fa-solid fa-plus"></i> Add Another File Type
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1626,6 +1898,77 @@
         }
     }
 
+    // Compact sleek toast notification
+    function showAxisToast(type, title, desc = '') {
+        let stack = document.getElementById('apToastStack');
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.id = 'apToastStack';
+            stack.className = 'ap-toast-stack';
+            document.body.appendChild(stack);
+        }
+        const el = document.createElement('div');
+        el.className = `ap-toast is-${type || 'info'}`;
+        const iconClass = type === 'success'
+            ? 'fa-solid fa-check'
+            : (type === 'error' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-info');
+        el.innerHTML = `
+            <span class="ap-toast-ico"><i class="${iconClass}"></i></span>
+            <div class="ap-toast-body">
+                <p class="ap-toast-title">${htmlEscape(title)}</p>
+                ${desc ? `<p class="ap-toast-desc">${htmlEscape(desc)}</p>` : ''}
+            </div>
+            <button type="button" class="ap-toast-close" aria-label="Dismiss">&times;</button>
+        `;
+        el.querySelector('.ap-toast-close').addEventListener('click', () => el.remove());
+        stack.appendChild(el);
+        setTimeout(() => {
+            if (el.parentNode) el.remove();
+        }, 4200);
+    }
+
+    // Error highlighting helpers (never removes uploaded files)
+    function clearAllFormErrors() {
+        const dropzone = document.getElementById('uploadDropzone');
+        const imgErrSlot = document.getElementById('imageErrorSlot');
+        if (dropzone) dropzone.classList.remove('has-error');
+        if (imgErrSlot) imgErrSlot.innerHTML = '';
+
+        document.querySelectorAll('.file-attachment-row').forEach(row => {
+            row.classList.remove('has-error');
+            const slot = row.querySelector('.ap-row-error-slot');
+            if (slot) slot.innerHTML = '';
+        });
+
+        const nameInput = document.getElementById('productName');
+        if (nameInput) nameInput.classList.remove('is-invalid');
+    }
+
+    function setImageError(msg) {
+        const dropzone = document.getElementById('uploadDropzone');
+        const imgErrSlot = document.getElementById('imageErrorSlot');
+        if (dropzone) dropzone.classList.add('has-error');
+        if (imgErrSlot) {
+            imgErrSlot.innerHTML = msg ? `<div class="ap-row-error-msg"><i class="fa-solid fa-circle-exclamation"></i><span>${htmlEscape(msg)}</span></div>` : '';
+        }
+    }
+
+    function setRowError(row, msg) {
+        if (!row) return;
+        row.classList.add('has-error');
+        const slot = row.querySelector('.ap-row-error-slot');
+        if (slot) {
+            slot.innerHTML = msg ? `<div class="ap-row-error-msg"><i class="fa-solid fa-circle-exclamation"></i><span>${htmlEscape(msg)}</span></div>` : '';
+        }
+    }
+
+    function clearRowError(row) {
+        if (!row) return;
+        row.classList.remove('has-error');
+        const slot = row.querySelector('.ap-row-error-slot');
+        if (slot) slot.innerHTML = '';
+    }
+
     // Attach sync, validation, and chip listeners to a file attachment row
     function setupFileRowEvents(row) {
         const select = row.querySelector('.file-type-select');
@@ -1634,109 +1977,90 @@
 
         if (!select || !fileInput || !chipSlot) return;
 
-        function updateRowChip(file, ext) {
+        function updateRowChip(file, ext, isError = false) {
             if (file) {
+                const iconHtml = isError
+                    ? '<i class="fa-solid fa-circle-exclamation text-danger"></i>'
+                    : '<i class="fa-solid fa-circle-check text-success"></i>';
                 chipSlot.innerHTML = `
                     <div class="file-picked-chip">
-                        <i class="fa-solid fa-circle-check text-success"></i>
+                        ${iconHtml}
                         <span class="ap-chip-name">${htmlEscape(file.name)}</span>
                         <span class="ap-chip-size">(${formatBytes(file.size)})</span>
-                        <span class="ap-chip-ext">.${htmlEscape(String(ext).toLowerCase())}</span>
+                        <span class="ap-chip-ext">.${htmlEscape(String(ext || 'unknown').toLowerCase())}</span>
                     </div>`;
             } else {
                 chipSlot.innerHTML = '';
             }
         }
 
-        // 1. When file type dropdown changes:
+        function checkRowState(showSingleErrorToast) {
+            clearRowError(row);
+            const hasFile = Boolean(fileInput.files && fileInput.files[0]);
+            const selectedOpt = select.selectedOptions[0];
+            let expectedExt = selectedOpt?.dataset?.ext ? selectedOpt.dataset.ext.toLowerCase() : '';
+
+            if (!hasFile) {
+                updateRowChip(null);
+                updateLiveFilesSummary();
+                return null;
+            }
+
+            const file = fileInput.files[0];
+            const fileName = file.name;
+            const fileExt = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : '';
+            const matchingOption = fileExt
+                ? Array.from(select.options).find(opt => opt.dataset.ext === fileExt)
+                : null;
+
+            if (!expectedExt && matchingOption) {
+                select.value = matchingOption.value;
+                expectedExt = fileExt;
+                fileInput.setAttribute('accept', '.' + fileExt);
+            }
+
+            let errMsg = '';
+            if (file.size <= 0) {
+                errMsg = `Empty file: '${fileName}' is 0 bytes and cannot be uploaded.`;
+            } else if (file.size > 100 * 1024 * 1024) {
+                errMsg = `File too large: '${fileName}' (${formatBytes(file.size)}) exceeds the 100 MB limit.`;
+            } else if (!expectedExt) {
+                errMsg = matchingOption
+                    ? `Please select File Type '.${fileExt}' for '${fileName}'.`
+                    : `Unsupported file format (.${fileExt || 'none'}): '.${fileExt || 'none'}' is not registered in File Types. Add it in File Types or remove this row.`;
+            } else if (!fileExt || fileExt !== expectedExt) {
+                errMsg = `Extension mismatch: selected .${expectedExt}, but uploaded '${fileName}' (.${fileExt || 'none'}).`;
+            }
+
+            updateRowChip(file, fileExt || expectedExt, Boolean(errMsg));
+
+            if (errMsg) {
+                setRowError(row, errMsg);
+                if (showSingleErrorToast) {
+                    showAxisToast('error', `File problem (.${fileExt || 'unknown'})`, errMsg);
+                }
+            }
+
+            updateLiveFilesSummary();
+            return errMsg || null;
+        }
+
+        // 1. When file type dropdown changes (keep selected file intact!)
         select.addEventListener('change', function() {
             const selectedOpt = this.selectedOptions[0];
             const ext = selectedOpt?.dataset?.ext ? selectedOpt.dataset.ext.toLowerCase() : '';
-
             if (ext) {
                 fileInput.setAttribute('accept', '.' + ext);
             } else {
                 fileInput.removeAttribute('accept');
             }
-
-            // If file already chosen, validate it
-            if (fileInput.files && fileInput.files[0]) {
-                const fileName = fileInput.files[0].name;
-                const fileExt = fileName.split('.').pop().toLowerCase();
-                if (ext && fileExt !== ext) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'File Type Mismatch',
-                        html: `Selected format is <strong>.${ext}</strong> (${htmlEscape(selectedOpt.dataset.name)}), but your uploaded file is <strong>.${htmlEscape(fileExt)}</strong> ('${htmlEscape(fileName)}').<br><br>Please select a matching <strong>.${ext}</strong> file.`,
-                        confirmButtonColor: '#ff6b35'
-                    });
-                    fileInput.value = '';
-                    updateRowChip(null);
-                } else {
-                    updateRowChip(fileInput.files[0], ext || fileExt);
-                }
-            }
-            updateLiveFilesSummary();
+            checkRowState(false);
         });
 
-        // 2. When file input changes:
-        fileInput.addEventListener('change', function() {
-            if (!this.files || !this.files[0]) {
-                updateRowChip(null);
-                updateLiveFilesSummary();
-                return;
-            }
-
-            const file = this.files[0];
-            const fileName = file.name;
-            const fileExt = fileName.split('.').pop().toLowerCase();
-            const selectedOpt = select.selectedOptions[0];
-            const expectedExt = selectedOpt?.dataset?.ext ? selectedOpt.dataset.ext.toLowerCase() : '';
-
-            if (expectedExt) {
-                if (fileExt !== expectedExt) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Invalid File Format',
-                        html: `You selected <strong>.${expectedExt}</strong> format, but chosen file is '<strong>${htmlEscape(fileName)}</strong>' (.${htmlEscape(fileExt)}).<br><br>Please choose a valid <strong>.${expectedExt}</strong> file.`,
-                        confirmButtonColor: '#ff6b35'
-                    });
-                    this.value = '';
-                    updateRowChip(null);
-                    updateLiveFilesSummary();
-                    return;
-                }
-                updateRowChip(file, expectedExt);
-            } else {
-                // Auto-detect format from file extension and auto-select dropdown
-                const matchingOption = Array.from(select.options).find(opt => opt.dataset.ext === fileExt);
-                if (matchingOption) {
-                    select.value = matchingOption.value;
-                    this.setAttribute('accept', '.' + fileExt);
-                    updateRowChip(file, fileExt);
-
-                    const Toast = Swal.mixin({
-                        toast: true,
-                        position: 'top-end',
-                        showConfirmButton: false,
-                        timer: 2500
-                    });
-                    Toast.fire({
-                        icon: 'info',
-                        title: `Auto-selected .${fileExt} format`
-                    });
-                } else {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Unsupported File Format',
-                        html: `The file extension <strong>.${htmlEscape(fileExt)}</strong> is not among the allowed File Types.`,
-                        confirmButtonColor: '#ff6b35'
-                    });
-                    this.value = '';
-                    updateRowChip(null);
-                }
-            }
-            updateLiveFilesSummary();
+        // 2. When file input changes (keep selected file intact!)
+        fileInput.addEventListener('change', function(ev) {
+            const isBatch = Boolean(ev && ev.detail && ev.detail.batch);
+            checkRowState(!isBatch);
         });
     }
 
@@ -1877,6 +2201,11 @@
 
         if (imageInput) {
             imageInput.addEventListener('change', function(e) {
+                const dropzone = document.getElementById('uploadDropzone');
+                const imgErrSlot = document.getElementById('imageErrorSlot');
+                if (dropzone) dropzone.classList.remove('has-error');
+                if (imgErrSlot) imgErrSlot.innerHTML = '';
+
                 if (e.target.files && e.target.files[0]) {
                     const reader = new FileReader();
                     reader.onload = function(ev) {
@@ -1927,44 +2256,153 @@
             });
         }
 
-        // Add Dynamic File Attachment Row
+        // Add Dynamic File Attachment Row (supports top button, bottom button & multi-file batch add)
         const addFileRowBtn = document.getElementById('addFileRowBtn');
+        const addFileRowBtnBottom = document.getElementById('addFileRowBtnBottom');
         const fileRowsContainer = document.getElementById('fileRowsContainer');
+        const multiDrop = document.getElementById('multiFileDropzone');
+        const multiPicker = document.getElementById('multiFilePicker');
+        const multiBrowseBtn = document.getElementById('multiFileBrowseBtn');
 
-        if (addFileRowBtn && fileRowsContainer) {
-            addFileRowBtn.addEventListener('click', function() {
-                const newRow = document.createElement('div');
-                newRow.className = 'file-attachment-row';
-                newRow.innerHTML = `
-                    <div class="ap-row-head">
-                        <span class="ap-row-no">File</span>
-                        <button type="button" class="ap-btn ap-btn-sm ap-btn-danger-soft remove-file-btn" title="Remove this file">
-                            <i class="fa-solid fa-trash"></i> Remove
-                        </button>
+        function createFileRow(shouldScroll = true) {
+            if (!fileRowsContainer) return null;
+            const newRow = document.createElement('div');
+            newRow.className = 'file-attachment-row';
+            newRow.innerHTML = `
+                <div class="ap-row-head">
+                    <span class="ap-row-no">File</span>
+                    <button type="button" class="ap-btn ap-btn-sm ap-btn-danger-soft remove-file-btn" title="Remove this file">
+                        <i class="fa-solid fa-trash"></i> Remove
+                    </button>
+                </div>
+                <div class="ap-file-grid">
+                    <div class="ap-file-col">
+                        <label class="form-label">File Type <span class="ap-req">*</span></label>
+                        <select class="form-select file-type-select" name="file_types[]" required>
+                            ${FILE_TYPES_OPTIONS}
+                        </select>
                     </div>
-                    <div class="ap-file-grid">
-                        <div class="ap-file-col">
-                            <label class="form-label">File Type <span class="ap-req">*</span></label>
-                            <select class="form-select file-type-select" name="file_types[]" required>
-                                ${FILE_TYPES_OPTIONS}
-                            </select>
-                        </div>
-                        <div class="ap-file-col">
-                            <label class="form-label">Digital File <span class="ap-req">*</span></label>
-                            <input type="file" class="form-control digital-file-input" name="files[]" required>
-                        </div>
+                    <div class="ap-file-col">
+                        <label class="form-label">Digital File <span class="ap-req">*</span></label>
+                        <input type="file" class="form-control digital-file-input" name="files[]" required>
                     </div>
-                    <div class="ap-chip-slot"></div>
-                `;
-                fileRowsContainer.appendChild(newRow);
-                setupFileRowEvents(newRow);
-                renumberRows();
-                updateLiveFilesSummary();
+                </div>
+                <div class="ap-chip-slot"></div>
+                <div class="ap-row-error-slot"></div>
+            `;
+            fileRowsContainer.appendChild(newRow);
+            setupFileRowEvents(newRow);
+            renumberRows();
+            updateLiveFilesSummary();
+            if (shouldScroll) {
                 newRow.scrollIntoView({
                     behavior: 'smooth',
                     block: 'nearest'
                 });
+            }
+            return newRow;
+        }
+
+        function attachBatchFiles(fileList) {
+            if (!fileList || !fileList.length || !fileRowsContainer) return;
+            const incoming = Array.from(fileList);
+            let errorCount = 0;
+
+            incoming.forEach((file) => {
+                // Reuse first completely empty row if available
+                let targetRow = Array.from(fileRowsContainer.querySelectorAll('.file-attachment-row')).find((r) => {
+                    const sel = r.querySelector('.file-type-select');
+                    const inp = r.querySelector('.digital-file-input');
+                    return sel && !sel.value && inp && (!inp.files || !inp.files.length);
+                });
+
+                if (!targetRow) {
+                    targetRow = createFileRow(false);
+                }
+
+                if (targetRow) {
+                    const inp = targetRow.querySelector('.digital-file-input');
+                    if (inp) {
+                        const dt = new DataTransfer();
+                        dt.items.add(file);
+                        inp.files = dt.files;
+                        inp.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: { batch: true } }));
+                        if (targetRow.classList.contains('has-error')) {
+                            errorCount++;
+                        }
+                    }
+                }
             });
+
+            if (multiPicker) multiPicker.value = '';
+            const firstErrRow = fileRowsContainer.querySelector('.file-attachment-row.has-error');
+            if (firstErrRow) {
+                firstErrRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                showAxisToast(
+                    'error',
+                    `${errorCount} file${errorCount > 1 ? 's' : ''} need attention`,
+                    `${incoming.length - errorCount} matched cleanly. Fix or remove highlighted red rows.`
+                );
+            } else {
+                const lastRow = fileRowsContainer.querySelector('.file-attachment-row:last-child');
+                if (lastRow) {
+                    lastRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                showAxisToast(
+                    'success',
+                    `${incoming.length} file${incoming.length > 1 ? 's' : ''} attached`,
+                    'All file formats matched automatically.'
+                );
+            }
+        }
+
+        if (fileRowsContainer) {
+            if (addFileRowBtn) {
+                addFileRowBtn.addEventListener('click', () => createFileRow(true));
+            }
+            if (addFileRowBtnBottom) {
+                addFileRowBtnBottom.addEventListener('click', () => createFileRow(true));
+            }
+
+            if (multiDrop && multiPicker) {
+                multiDrop.addEventListener('click', function(e) {
+                    if (e.target !== multiPicker) multiPicker.click();
+                });
+                if (multiBrowseBtn) {
+                    multiBrowseBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        multiPicker.click();
+                    });
+                }
+                multiDrop.addEventListener('keydown', function(e) {
+                    if ((e.key === 'Enter' || e.key === ' ') && e.target === multiDrop) {
+                        e.preventDefault();
+                        multiPicker.click();
+                    }
+                });
+                ['dragenter', 'dragover'].forEach(evt => {
+                    multiDrop.addEventListener(evt, function(e) {
+                        e.preventDefault();
+                        multiDrop.classList.add('is-dragover');
+                    });
+                });
+                ['dragleave', 'drop'].forEach(evt => {
+                    multiDrop.addEventListener(evt, function(e) {
+                        e.preventDefault();
+                        multiDrop.classList.remove('is-dragover');
+                    });
+                });
+                multiDrop.addEventListener('drop', function(e) {
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                        attachBatchFiles(e.dataTransfer.files);
+                    }
+                });
+                multiPicker.addEventListener('change', function() {
+                    if (this.files && this.files.length > 0) {
+                        attachBatchFiles(this.files);
+                    }
+                });
+            }
 
             // Delegate removal of file row
             document.addEventListener('click', function(e) {
@@ -1980,44 +2418,107 @@
             });
         }
 
-        // Form Submit Handler with Upload Loader & Real Progress
+        // Form Submit Handler: validate everything before upload/DB and keep files on error
         const addForm = document.getElementById('addProductForm');
         if (addForm) {
             addForm.addEventListener('submit', function(e) {
                 e.preventDefault();
+                clearAllFormErrors();
 
-                // 1. Validate Extension Mismatches
-                const rows = document.querySelectorAll('.file-attachment-row');
-                for (let row of rows) {
-                    const select = row.querySelector('.file-type-select');
-                    const fileInput = row.querySelector('.digital-file-input');
-                    if (select && fileInput && fileInput.files && fileInput.files[0]) {
-                        const ext = select.selectedOptions[0]?.dataset?.ext?.toLowerCase();
-                        const fileExt = fileInput.files[0].name.split('.').pop().toLowerCase();
-                        if (ext && fileExt !== ext) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Extension Mismatch',
-                                html: `File '<strong>${htmlEscape(fileInput.files[0].name)}</strong>' does not match selected format <strong>.${ext}</strong>. Please upload the matching file.`,
-                                confirmButtonColor: '#ff6b35'
-                            });
-                            return false;
-                        }
+                const errorList = [];
+                let firstErrorEl = null;
+
+                // 1. Check required basic fields
+                const nameInput = document.getElementById('productName');
+                if (!nameInput || !nameInput.value.trim()) {
+                    if (nameInput) {
+                        nameInput.classList.add('is-invalid');
+                        firstErrorEl = firstErrorEl || nameInput;
+                    }
+                    errorList.push('Product Name is required.');
+                }
+
+                // 2. Check preview image if selected
+                const imgInput = document.getElementById('productImageInput');
+                if (imgInput && imgInput.files && imgInput.files[0]) {
+                    const imgFile = imgInput.files[0];
+                    const imgExt = imgFile.name.includes('.') ? imgFile.name.split('.').pop().toLowerCase() : '';
+                    const allowedImgExts = ['gif', 'jpg', 'jpeg', 'png', 'webp'];
+                    let imgErr = '';
+                    if (imgFile.size <= 0) {
+                        imgErr = `Image '${imgFile.name}' is empty (0 bytes).`;
+                    } else if (imgFile.size > 10 * 1024 * 1024) {
+                        imgErr = `Image '${imgFile.name}' exceeds the 10 MB limit.`;
+                    } else if (!allowedImgExts.includes(imgExt)) {
+                        imgErr = `Image '${imgFile.name}' has invalid extension (.${imgExt || 'none'}). Allowed: PNG, JPG, JPEG, WEBP, GIF.`;
+                    }
+                    if (imgErr) {
+                        setImageError(imgErr);
+                        errorList.push('Preview Image: ' + imgErr);
+                        firstErrorEl = firstErrorEl || document.getElementById('uploadDropzone');
                     }
                 }
 
-                // 2. HTML5 Constraint Validation Check
-                if (!addForm.checkValidity()) {
-                    addForm.reportValidity();
+                // 3. Validate EVERY digital file row (without clearing any uploaded files)
+                const rows = document.querySelectorAll('.file-attachment-row');
+                rows.forEach((row, idx) => {
+                    const select = row.querySelector('.file-type-select');
+                    const fileInput = row.querySelector('.digital-file-input');
+                    const hasFile = Boolean(fileInput && fileInput.files && fileInput.files[0]);
+                    const selectedOpt = select ? select.selectedOptions[0] : null;
+                    const expectedExt = selectedOpt?.dataset?.ext ? selectedOpt.dataset.ext.toLowerCase() : '';
+                    const fileTypeId = select ? select.value : '';
+
+                    let rowErr = '';
+                    if (!fileTypeId && !hasFile) {
+                        rowErr = 'Please select a File Type and Digital File, or remove this empty row.';
+                    } else if (fileTypeId && !hasFile) {
+                        rowErr = 'File Type selected, but no Digital File was chosen.';
+                    } else if (!fileTypeId && hasFile) {
+                        const fName = fileInput.files[0].name;
+                        const fExt = fName.includes('.') ? fName.split('.').pop().toLowerCase() : '';
+                        const hasOpt = fExt ? Array.from(select.options).some(opt => opt.dataset.ext === fExt) : false;
+                        rowErr = hasOpt
+                            ? `Please select File Type '.${fExt}' for '${fName}'.`
+                            : `Unsupported file format (.${fExt || 'none'}): '.${fExt || 'none'}' is not registered in File Types. Add it in File Types or remove this row.`;
+                    } else if (hasFile) {
+                        const f = fileInput.files[0];
+                        const fExt = f.name.includes('.') ? f.name.split('.').pop().toLowerCase() : '';
+                        if (f.size <= 0) {
+                            rowErr = `File '${f.name}' is empty (0 bytes).`;
+                        } else if (f.size > 100 * 1024 * 1024) {
+                            rowErr = `File '${f.name}' exceeds the 100 MB limit.`;
+                        } else if (expectedExt && fExt !== expectedExt) {
+                            rowErr = `Extension mismatch: selected .${expectedExt}, but uploaded '${f.name}' (.${fExt || 'none'}).`;
+                        }
+                    }
+
+                    if (rowErr) {
+                        setRowError(row, rowErr);
+                        errorList.push(`File #${idx + 1}: ${rowErr}`);
+                        firstErrorEl = firstErrorEl || row;
+                    }
+                });
+
+                if (errorList.length > 0) {
+                    if (firstErrorEl) {
+                        firstErrorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Please Fix File / Form Errors',
+                        html: `<div style="text-align:left;font-size:.86rem;">${errorList.map(err => `<div class="mb-1">&bull; ${htmlEscape(err)}</div>`).join('')}</div>`,
+                        confirmButtonColor: '#ff6b35'
+                    });
                     return false;
                 }
 
-                // 3. Calculate selected files and sizes
+                // 4. Calculate selected files and sizes
                 const files = getSelectedFilesInfo();
                 const totalFiles = files.length;
                 const totalBytes = files.reduce((acc, f) => acc + f.size, 0);
 
-                // 4. Setup and open upload loader modal
+                // 5. Setup and open upload loader modal
                 const fileCountBadge = document.getElementById('loaderFileCountBadge');
                 const subtext = document.getElementById('loaderSubtext');
                 const bytesText = document.getElementById('uploadBytesText');
@@ -2062,9 +2563,11 @@
                     return 'Files are currently being uploaded. Are you sure you want to exit?';
                 };
 
-                // 5. Submit form using XMLHttpRequest for real-time upload progress
+                // 6. Submit form using XMLHttpRequest with JSON expectation
                 const xhr = new XMLHttpRequest();
                 xhr.open('POST', addForm.action, true);
+                xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                xhr.setRequestHeader('Accept', 'application/json');
 
                 if (xhr.upload && totalBytes > 0) {
                     xhr.upload.addEventListener('progress', function(ev) {
@@ -2078,30 +2581,78 @@
                     });
 
                     xhr.upload.addEventListener('load', function() {
-                        // All bytes uploaded to server, now processing
                         bytesText.textContent = `${formatBytes(totalBytes)} / ${formatBytes(totalBytes)}`;
                         ULoader.markAllDone();
                         ULoader.setPhase('processing');
-                        statusText.textContent = 'Upload complete! Validating formats and finalizing database entries...';
+                        statusText.textContent = 'Upload complete! Validating all files before saving to database...';
                     });
                 }
 
                 xhr.addEventListener('load', function() {
                     window.onbeforeunload = null;
-                    if (xhr.status >= 200 && xhr.status < 400) {
+                    let res = null;
+                    try {
+                        res = JSON.parse(xhr.responseText);
+                    } catch (err) {
+                        res = null;
+                    }
+
+                    if (xhr.status >= 200 && xhr.status < 400 && res && res.status === true) {
                         ULoader.setPhase('done');
-                        statusText.textContent = 'Success! Product created successfully. Redirecting...';
+                        statusText.textContent = res.message || 'Product created successfully. Redirecting...';
 
                         setTimeout(function() {
-                            window.location.href = xhr.responseURL || '<?= base_url("product") ?>';
-                        }, 750);
+                            window.location.href = res.redirect_url || '<?= base_url("product") ?>';
+                        }, 700);
+                        return;
+                    }
+
+                    // Validation or file error from server — keep ALL uploaded files intact and highlight exact error rows
+                    ULoader.close();
+                    setSubmitButtonsDisabled(false);
+
+                    if (res && res.status === false) {
+                        const serverMsgs = [];
+                        let focusTarget = null;
+
+                        if (Array.isArray(res.field_errors)) {
+                            res.field_errors.forEach(fe => serverMsgs.push(fe));
+                        }
+                        if (res.image_error) {
+                            setImageError(res.image_error);
+                            serverMsgs.push('Preview Image: ' + res.image_error);
+                            focusTarget = focusTarget || document.getElementById('uploadDropzone');
+                        }
+                        if (Array.isArray(res.file_errors)) {
+                            const domRows = document.querySelectorAll('.file-attachment-row');
+                            res.file_errors.forEach(fe => {
+                                const rowEl = domRows[fe.row_index];
+                                if (rowEl) {
+                                    setRowError(rowEl, fe.error);
+                                    focusTarget = focusTarget || rowEl;
+                                }
+                                serverMsgs.push(`File #${fe.file_number}${fe.file_name ? ` (${fe.file_name})` : ''}: ${fe.error}`);
+                            });
+                        }
+
+                        if (focusTarget) {
+                            focusTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Upload Validation Failed',
+                            html: `<div style="text-align:left;font-size:.86rem;">${
+                                (serverMsgs.length > 0 ? serverMsgs : [res.message || 'Please check highlighted rows.'])
+                                    .map(m => `<div class="mb-1">&bull; ${htmlEscape(m)}</div>`).join('')
+                            }</div>`,
+                            confirmButtonColor: '#ff6b35'
+                        });
                     } else {
-                        ULoader.close();
-                        setSubmitButtonsDisabled(false);
                         Swal.fire({
                             icon: 'error',
                             title: 'Upload Failed',
-                            text: 'An unexpected server error occurred. Please try again.',
+                            text: 'An unexpected server error occurred. Your selected files have been kept—please try again.',
                             confirmButtonColor: '#ff6b35'
                         });
                     }

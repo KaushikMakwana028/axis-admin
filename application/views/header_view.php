@@ -28,16 +28,72 @@
             --transition: all 0.2s ease-in-out;
         }
 
-        /* SweetAlert Theme Customization */
-        .swal2-popup {
+        /* SweetAlert Theme Customization (Modals vs Sleek Toasts) */
+        .swal2-popup:not(.swal2-toast) {
             border-radius: 18px !important;
             font-family: "Poppins", sans-serif !important;
             padding: 1.75rem !important;
+            box-shadow: 0 24px 60px -15px rgba(15, 23, 42, 0.25) !important;
         }
-        .swal2-title {
+        .swal2-popup:not(.swal2-toast) .swal2-title {
             font-weight: 700 !important;
             color: #1e293b !important;
             font-size: 1.35rem !important;
+        }
+        .swal2-popup.swal2-toast {
+            font-family: "Poppins", sans-serif !important;
+            padding: 0.72rem 1rem !important;
+            border-radius: 14px !important;
+            border: 1px solid #e2e8f0 !important;
+            border-left: 4px solid var(--primary) !important;
+            background: #ffffff !important;
+            box-shadow: 0 14px 34px -10px rgba(15, 23, 42, 0.22) !important;
+            width: auto !important;
+            max-width: min(380px, calc(100vw - 24px)) !important;
+            gap: 0.65rem !important;
+            align-items: center !important;
+        }
+        .swal2-popup.swal2-toast.swal2-icon-success {
+            border-left-color: #10b981 !important;
+        }
+        .swal2-popup.swal2-toast.swal2-icon-error {
+            border-left-color: #ef4444 !important;
+        }
+        .swal2-popup.swal2-toast.swal2-icon-warning {
+            border-left-color: #f59e0b !important;
+        }
+        .swal2-popup.swal2-toast.swal2-icon-info {
+            border-left-color: #3b82f6 !important;
+        }
+        .swal2-popup.swal2-toast .swal2-icon {
+            width: 1.75em !important;
+            height: 1.75em !important;
+            margin: 0 0.35rem 0 0 !important;
+            flex-shrink: 0 !important;
+        }
+        .swal2-popup.swal2-toast .swal2-title {
+            font-weight: 700 !important;
+            color: #0f172a !important;
+            font-size: 0.86rem !important;
+            line-height: 1.35 !important;
+            margin: 0 !important;
+        }
+        .swal2-popup.swal2-toast .swal2-html-container {
+            font-size: 0.76rem !important;
+            color: #64748b !important;
+            line-height: 1.4 !important;
+            margin: 0.15rem 0 0 !important;
+            padding: 0 !important;
+        }
+        .swal2-container.swal2-top-end,
+        .swal2-container.swal2-top-right {
+            top: 72px !important;
+            right: 16px !important;
+            padding: 0 !important;
+        }
+        .swal2-timer-progress-bar {
+            background: var(--primary-gradient) !important;
+            height: 3px !important;
         }
         .swal2-styled.swal2-confirm {
             background: var(--primary-gradient) !important;
@@ -626,6 +682,16 @@
                     <a href="<?= base_url('product') ?>" class="nav-link-custom <?= ($this->uri->segment(1) == 'product') ? 'active' : '' ?>">
                         <i class="fa-solid fa-box-open"></i>
                         <span>Products</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="menu-header mt-3">User Management</div>
+            <ul class="p-0 m-0">
+                <li class="nav-item">
+                    <a href="<?= base_url('user') ?>" class="nav-link-custom <?= ($this->uri->segment(1) == 'user' || $this->uri->segment(1) == 'users') ? 'active' : '' ?>">
+                        <i class="fa-solid fa-users"></i>
+                        <span>Users</span>
                     </a>
                 </li>
             </ul>

@@ -95,14 +95,14 @@ class Api extends CI_Controller
     public function login()
     {
         $req = $this->get_request_data();
-        $email = isset($req['email']) ? trim($req['email']) : '';
+        $email = isset($req['email']) ? strtolower(trim($req['email'])) : '';
         $password = isset($req['password']) ? trim($req['password']) : '';
 
         if (empty($email) || empty($password)) {
             $this->json_response(false, 'Email and password are required', null, 400);
         }
 
-        $user = $this->General_model->getOne('users', ['email' => $email]);
+        $user = $this->db->where('LOWER(email)', $email)->get('users')->row();
         if (!$user) {
             $this->json_response(false, 'Invalid email or password', null, 401);
         }
@@ -161,10 +161,10 @@ class Api extends CI_Controller
     {
         $req = $this->get_request_data();
         $name = isset($req['name']) ? trim($req['name']) : '';
-        $email = isset($req['email']) ? trim($req['email']) : '';
+        $email = isset($req['email']) ? strtolower(trim($req['email'])) : '';
         $password = isset($req['password']) ? trim($req['password']) : '';
-        $phone = isset($req['phone']) ? trim($req['phone']) : null;
-        $address = isset($req['address']) ? trim($req['address']) : null;
+        $phone = isset($req['phone']) && trim($req['phone']) !== '' ? trim($req['phone']) : null;
+        $address = isset($req['address']) && trim($req['address']) !== '' ? trim($req['address']) : null;
 
         if (empty($name) || empty($email) || empty($password)) {
             $this->json_response(false, 'Name, email and password are required', null, 400);
@@ -174,7 +174,11 @@ class Api extends CI_Controller
             $this->json_response(false, 'Please provide a valid email address', null, 400);
         }
 
-        $existing = $this->General_model->getOne('users', ['email' => $email]);
+        if (strlen($password) < 6) {
+            $this->json_response(false, 'Password must be at least 6 characters long', null, 400);
+        }
+
+        $existing = $this->db->where('LOWER(email)', $email)->get('users')->row();
         if ($existing) {
             $this->json_response(false, 'Email is already registered', null, 409);
         }
