@@ -100,9 +100,115 @@ class User extends CI_Controller
         $data['title'] = $user->name;
         $data['user'] = $user;
 
+        $this->load->model('Credit_model');
+        $data['plans'] = $this->db->where('status', 1)->order_by('sort_order', 'ASC')->get('credit_plans')->result();
+        $data['conversions'] = $this->db->where('user_id', $id)->order_by('id', 'DESC')->limit(15)->get('photocad_conversions')->result();
+        $data['transactions'] = $this->db->where('user_id', $id)->order_by('id', 'DESC')->limit(20)->get('credit_transactions')->result();
+        $data['purchases'] = $this->db->where('user_id', $id)->order_by('id', 'DESC')->limit(15)->get('credit_purchases')->result();
+
         $this->load->view('header_view', $data);
         $this->load->view('user_detail', $data);
         $this->load->view('footer_view');
+    }
+
+    /**
+     * AJAX: Non-blocking fetch for real PhotoCAD credit pool
+     */
+    public function ajax_credit_pool()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $this->load->model('Credit_model');
+        $pool = $this->Credit_model->get_real_credit_pool();
+        echo json_encode($pool);
+        exit;
+    }
+
+    /**
+     * Admin: Adjust User Credits or Assign Credit Plan
+     */
+    public function adjust_credits($id = 0)
+    {
+        if ($this->input->method(TRUE) !== 'POST') {
+            redirect('user/detail/' . (int)$id);
+        }
+
+        $id = (int)$id;
+        $user = $this->General_model->getOne('users', ['id' => $id]);
+        if (!$user || (int)$user->role === 1) {
+            $this->session->set_flashdata('error', 'User not found or cannot adjust admin credits.');
+            redirect('user');
+        }
+
+        $this->load->model('Credit_model');
+        $adminId = (int)$this->session->userdata('admin_id');
+        $action = $this->input->post('credit_action', TRUE);
+        $amount = (int)$this->input->post('amount');
+        $planId = (int)$this->input->post('plan_id');
+        $note = trim((string)$this->input->post('note', TRUE));
+
+        if ($action === 'assign_plan' && $planId > 0) {
+            $plan = $this->General_model->getOne('credit_plans', ['id' => $planId]);
+            if (!$plan) {
+                $this->session->set_flashdata('error', 'Selected plan not found.');
+                redirect('user/detail/' . $id);
+            }
+
+            $pool = $this->Credit_model->get_real_credit_pool();
+            if (!$pool['ok']) {
+                $this->session->set_flashdata('error', $pool['message']);
+                redirect('user/detail/' . $id);
+            }
+            if ($pool['master_remaining'] <= 0 || $pool['available_to_allocate'] <= 0) {
+                $this->session->set_flashdata('error', 'Credit is finished! Real PhotoCAD Master Account has 0 unallocated credits remaining. Please top up your PhotoCAD account.');
+                redirect('user/detail/' . $id);
+            }
+            if ((int)$plan->credits > $pool['available_to_allocate']) {
+                $this->session->set_flashdata('error', 'Not enough real PhotoCAD credits! "' . html_escape($plan->name) . '" requires ' . (int)$plan->credits . ' credits, but only ' . $pool['available_to_allocate'] . ' real unallocated credit(s) remain.');
+                redirect('user/detail/' . $id);
+            }
+
+            $expiresAt = !empty($plan->validity_days)
+                ? date('Y-m-d H:i:s', strtotime('+' . (int)$plan->validity_days . ' days'))
+                : null;
+            $purchaseId = $this->General_model->insert('credit_purchases', [
+                'user_id' => $id,
+                'plan_id' => (int)$plan->id,
+                'plan_name' => $plan->name,
+                'credits_granted' => (int)$plan->credits,
+                'amount_paid' => (float)$plan->price,
+                'currency' => $plan->currency,
+                'payment_method' => 'manual_admin',
+                'payment_ref' => 'ADM-' . strtoupper(substr(md5(uniqid('', true)), 0, 8)),
+                'status' => 'pending',
+                'admin_note' => $note ?: 'Assigned by administrator',
+                'expires_at' => $expiresAt,
+            ]);
+            $res = $this->Credit_model->approve_purchase($purchaseId, $adminId, $note ?: 'Assigned by administrator');
+            if ($res['ok']) {
+                $this->session->set_flashdata('success', 'Assigned "' . html_escape($plan->name) . '" (+' . (int)$plan->credits . ' credits) to user.');
+            } else {
+                $this->session->set_flashdata('error', $res['message']);
+            }
+            redirect('user/detail/' . $id);
+        }
+
+        if ($amount <= 0) {
+            $this->session->set_flashdata('error', 'Credit amount must be greater than 0.');
+            redirect('user/detail/' . $id);
+        }
+
+        if ($action === 'deduct') {
+            $res = $this->Credit_model->deduct_credits($id, $amount, 'admin_adjustment', $note ?: 'Manual deduction by admin', null, $adminId);
+        } else {
+            $res = $this->Credit_model->grant_credits($id, $amount, 'admin_adjustment', $note ?: 'Manual credit allocation by admin', null, $adminId, 'credit');
+        }
+
+        if ($res['ok']) {
+            $this->session->set_flashdata('success', 'User credits updated! New balance: ' . (int)$res['balance_after'] . ' credits.');
+        } else {
+            $this->session->set_flashdata('error', $res['message']);
+        }
+        redirect('user/detail/' . $id);
     }
 
     /**
@@ -123,17 +229,36 @@ class User extends CI_Controller
         $current_admin_id = (int)$this->session->userdata('admin_id');
 
         if (!$user) {
+            if ($this->input->is_ajax_request()) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['status' => false, 'message' => 'User not found.']);
+                exit;
+            }
             $this->session->set_flashdata('error', 'User not found.');
             redirect('user');
         }
 
         if ((int)$user->role === 1 || (int)$user->id === $current_admin_id) {
+            if ($this->input->is_ajax_request()) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['status' => false, 'message' => 'Administrator account status cannot be modified.']);
+                exit;
+            }
             $this->session->set_flashdata('error', 'Administrator account status cannot be modified from here.');
             redirect('user');
         }
 
         $new_status = ((int)$user->status === 1) ? 0 : 1;
         $this->General_model->update('users', ['id' => $id], ['status' => $new_status]);
+        if ($this->input->is_ajax_request()) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'status' => true,
+                'new_status' => $new_status,
+                'message' => 'Status updated for "' . $user->name . '".',
+            ]);
+            exit;
+        }
         $this->session->set_flashdata('success', 'Status updated for "' . html_escape($user->name) . '".');
 
         $ref = $this->input->get('redirect', TRUE);

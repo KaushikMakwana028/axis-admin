@@ -9,19 +9,19 @@
        (--primary, --primary-light, --primary-dark) with fallbacks.
        ========================================================== */
     .pd-page {
-        --pd-primary: var(--primary, #ff6b35);
-        --pd-primary-light: var(--primary-light, #fff1ea);
-        --pd-primary-dark: var(--primary-dark, #e8501a);
-        --pd-ink: #0f172a;
-        --pd-text: #334155;
-        --pd-muted: #64748b;
-        --pd-faint: #94a3b8;
-        --pd-line: #e2e8f0;
-        --pd-line-soft: #f1f5f9;
-        --pd-soft: #f8fafc;
+        --pd-primary: var(--brand, #ff6b35);
+        --pd-primary-light: var(--tint, #fff1ea);
+        --pd-primary-dark: var(--brand-lo, #e8501a);
+        --pd-ink: var(--ink, #0f172a);
+        --pd-text: var(--ink, #334155);
+        --pd-muted: var(--mut, #64748b);
+        --pd-faint: var(--mut, #94a3b8);
+        --pd-line: var(--line, #efe4dc);
+        --pd-line-soft: var(--line, #f1f5f9);
+        --pd-soft: var(--soft, #fdf8f5);
         --pd-peach-line: #ffd4c2;
         --pd-radius: 18px;
-        --pd-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -8px rgba(15, 23, 42, .08);
+        --pd-shadow: var(--sh, 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -8px rgba(15, 23, 42, .08));
 
         font-family: 'Poppins', sans-serif;
         color: var(--pd-text);

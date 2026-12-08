@@ -11,22 +11,22 @@
        ========================================================== */
     .ft-page,
     .ft-modal {
-        --ft-primary: var(--primary, #ff6b35);
-        --ft-primary-light: var(--primary-light, #fff1ea);
-        --ft-primary-dark: var(--primary-dark, #e8501a);
-        --ft-gradient: var(--primary-gradient, linear-gradient(135deg, #ff6b35, #ff8a5c));
-        --ft-ink: #0f172a;
-        --ft-text: #334155;
-        --ft-muted: #64748b;
-        --ft-faint: #94a3b8;
-        --ft-line: #e2e8f0;
-        --ft-line-soft: #f1f5f9;
-        --ft-soft: #f8fafc;
+        --ft-primary: var(--brand, #ff6b35);
+        --ft-primary-light: var(--tint, #fff1ea);
+        --ft-primary-dark: var(--brand-lo, #e8501a);
+        --ft-gradient: var(--btn, linear-gradient(135deg, #ff6b35, #e85a2a));
+        --ft-ink: var(--ink, #0f172a);
+        --ft-text: var(--ink, #334155);
+        --ft-muted: var(--mut, #64748b);
+        --ft-faint: var(--mut, #94a3b8);
+        --ft-line: var(--line, #efe4dc);
+        --ft-line-soft: var(--line, #f1f5f9);
+        --ft-soft: var(--soft, #fdf8f5);
         --ft-peach-line: #ffd4c2;
         --ft-danger: #dc2626;
         --ft-ring: color-mix(in srgb, var(--ft-primary) 16%, transparent);
         --ft-radius: 18px;
-        --ft-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -8px rgba(15, 23, 42, .08);
+        --ft-shadow: var(--sh, 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -8px rgba(15, 23, 42, .08));
 
         font-family: 'Poppins', sans-serif;
         color: var(--ft-text);
@@ -1024,181 +1024,168 @@
     }
 </style>
 
-<div class="ft-page">
+<?php $this->load->view('partials/fb_axis_styles'); ?>
+<?php
+$totalCount  = isset($total_rows) ? (int) $total_rows : (!empty($file_types) ? count($file_types) : 0);
+$currentPage = isset($current_page) ? (int) $current_page : 1;
+$perPage     = isset($per_page) ? (int) $per_page : 10;
+$totalPages  = isset($total_pages) ? (int) $total_pages : 1;
+?>
 
-    <!-- Page Header -->
-    <div class="ft-header">
-        <div class="ft-header-main">
-            <span class="ft-header-ico"><i class="fa-solid fa-file-code"></i></span>
-            <div>
-                <h3 class="ft-title">File Types</h3>
-                <p class="ft-subtitle">Manage allowed design, vector, 3D, and media file formats (.png, .jpg, .zip, .cdr, .dxf, .ai, etc.).</p>
+<div class="ax-wrap">
+    <!-- FilterBook-style List Header -->
+    <div class="ax-head">
+        <div class="ax-head-left">
+            <div class="ax-head-title">
+                <h1><?= number_format($totalCount) ?> <?= $totalCount === 1 ? 'file type' : 'file types' ?></h1>
+                <p>Manage allowed design, vector, CAD, 3D, and media file formats (.cdr, .dxf, .ai, .svg, .zip, etc.).</p>
             </div>
         </div>
-        <button type="button" class="ft-btn ft-btn-primary" data-bs-toggle="modal" data-bs-target="#addFileTypeModal">
-            <i class="fa-solid fa-plus"></i> Add File Type
-        </button>
+        <div class="ax-head-actions">
+            <button type="button" class="ax-btn primary" data-bs-toggle="modal" data-bs-target="#addFileTypeModal">
+                <i class="fa-solid fa-plus"></i> Add File Type
+            </button>
+        </div>
     </div>
 
-    <div class="custom-card ft-card">
-        <!-- Modern Toolbar -->
-        <div class="ft-toolbar">
-            <form action="<?= base_url('file_type') ?>" method="GET" class="ft-search">
-                <div class="ft-search-wrap">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" name="search" class="ft-search-input" placeholder="Search by name, .cdr, .dxf, .png..." value="<?= isset($search) ? html_escape($search) : '' ?>">
-                </div>
+    <div class="ax-panel mb-0">
+        <!-- Toolbar -->
+        <form action="<?= base_url('file_type') ?>" method="GET" class="ax-toolbar">
+            <div class="ax-search" style="max-width: 460px;">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" name="search" placeholder="Search by name, .cdr, .dxf, .png..." value="<?= isset($search) ? html_escape($search) : '' ?>">
                 <?php if (!empty($search)): ?>
-                    <a href="<?= base_url('file_type') ?>" class="ft-clear" title="Clear search">
-                        <i class="fa-solid fa-xmark"></i>
-                    </a>
+                    <a href="<?= base_url('file_type') ?>" class="text-muted" title="Clear search"><i class="fa-solid fa-xmark"></i></a>
                 <?php endif; ?>
-            </form>
-
-            <div class="ft-count">
-                <i class="fa-solid fa-file-code"></i>
-                <span>Total: <strong><?= isset($total_rows) ? $total_rows : count($file_types) ?></strong> file types</span>
             </div>
-        </div>
+            <div class="ms-auto">
+                <span class="ax-panel-count"><?= number_format($totalCount) ?> Total</span>
+            </div>
+        </form>
 
-        <!-- File Types Table -->
-        <div class="ft-table-wrap">
-            <table class="ft-table">
-                <thead>
-                    <tr>
-                        <th style="width: 60px;">#</th>
-                        <th style="width: 150px;">File Extension</th>
-                        <th>File Type Name</th>
-                        <th>MIME Type</th>
-                        <th style="width: 130px;">Status</th>
-                        <th style="width: 140px;">Created At</th>
-                        <th class="ft-right" style="width: 110px;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (!empty($file_types)): ?>
-                        <?php foreach ($file_types as $key => $ft): ?>
-                            <tr>
-                                <td class="ft-td-index" data-label="#">
-                                    <span class="ft-index"><?= (isset($current_page) ? ($current_page - 1) * $per_page : 0) + $key + 1 ?></span>
-                                </td>
-                                <td data-label="Extension">
-                                    <span class="ft-ext">
-                                        <i class="fa-solid fa-file-lines"></i><?= html_escape($ft->extension) ?>
-                                    </span>
-                                </td>
-                                <td data-label="Name">
-                                    <div class="ft-name"><?= html_escape($ft->name) ?></div>
-                                </td>
-                                <td data-label="MIME Type">
-                                    <?php if (!empty($ft->mime_type)): ?>
-                                        <span class="ft-mime"><?= html_escape($ft->mime_type) ?></span>
-                                    <?php else: ?>
-                                        <span class="ft-auto">Auto</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td data-label="Status">
-                                    <a href="<?= base_url('file_type/status/' . $ft->id) ?>" class="badge-status <?= ((int)$ft->status === 1) ? 'active' : 'inactive' ?>" title="Click to toggle status">
-                                        <span class="status-dot"></span>
-                                        <span><?= ((int)$ft->status === 1) ? 'Active' : 'Inactive' ?></span>
-                                    </a>
-                                </td>
-                                <td data-label="Created">
-                                    <span class="ft-date"><?= date('M d, Y', strtotime($ft->created_at)) ?></span>
-                                </td>
-                                <td class="ft-right ft-td-actions">
-                                    <div class="ft-actions">
-                                        <button type="button"
-                                            class="ft-act ft-act-edit editFileTypeBtn"
-                                            data-id="<?= $ft->id ?>"
-                                            data-name="<?= html_escape($ft->name) ?>"
-                                            data-extension="<?= html_escape($ft->extension) ?>"
-                                            data-mime-type="<?= html_escape($ft->mime_type) ?>"
-                                            data-status="<?= $ft->status ?>"
-                                            title="Edit File Type">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </button>
-                                        <button type="button"
-                                            class="ft-act ft-act-delete"
-                                            onclick="confirmDelete('<?= base_url('file_type/delete/' . $ft->id) ?>', 'File Type &quot;<?= addslashes(html_escape($ft->extension)) ?>&quot;')"
-                                            title="Delete File Type">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="7" class="ft-empty-td ft-td-empty">
-                                <i class="fa-solid fa-file-circle-question"></i>
-                                <p>No file types configured yet.</p>
-                                <button type="button" class="ft-btn ft-btn-sm ft-btn-primary" data-bs-toggle="modal" data-bs-target="#addFileTypeModal">
-                                    <i class="fa-solid fa-plus"></i> Add First File Type
-                                </button>
-                            </td>
-                        </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
+        <?php if (!empty($file_types)): ?>
+            <div class="ax-cols" style="grid-template-columns: 70px 140px 1.6fr 1.5fr 125px 120px 105px;">
+                <div>#</div>
+                <div>Extension</div>
+                <div>File Type Name</div>
+                <div>MIME Type</div>
+                <div>Created</div>
+                <div>Status</div>
+                <div class="text-end">Actions</div>
+            </div>
 
-        <!-- Pagination Footer -->
-        <?php if (isset($total_pages) && $total_pages > 1): ?>
-            <div class="ft-foot">
-                <div class="ft-foot-text">
-                    Showing <strong><?= ($total_rows > 0) ? (($current_page - 1) * $per_page + 1) : 0 ?></strong> to
-                    <strong><?= min($current_page * $per_page, $total_rows) ?></strong> of
-                    <strong><?= $total_rows ?></strong> file types
+            <?php foreach ($file_types as $key => $ft):
+                $idxNum = ($currentPage - 1) * $perPage + $key + 1;
+            ?>
+                <div class="ax-row" style="grid-template-columns: 70px 140px 1.6fr 1.5fr 125px 120px 105px;">
+                    <div><span class="ax-num-pill">#<?= $idxNum ?></span></div>
+
+                    <div>
+                        <span class="ax-ext-pill">
+                            <i class="fa-regular fa-file-lines"></i><?= html_escape($ft->extension) ?>
+                        </span>
+                    </div>
+
+                    <div class="fw-semibold" style="color: var(--ax-ink);">
+                        <?= html_escape($ft->name) ?>
+                    </div>
+
+                    <div>
+                        <?php if (!empty($ft->mime_type)): ?>
+                            <span class="ax-num-pill font-monospace" style="font-weight: 500;"><?= html_escape($ft->mime_type) ?></span>
+                        <?php else: ?>
+                            <span class="xs mut fst-italic">Auto-detect</span>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="sm mut">
+                        <i class="fa-regular fa-calendar me-1"></i><?= date('j M Y', strtotime($ft->created_at)) ?>
+                    </div>
+
+                    <div>
+                        <a href="<?= base_url('file_type/status/' . $ft->id) ?>"
+                           class="ax-status <?= ((int) $ft->status === 1) ? 'active' : 'inactive' ?>"
+                           title="Click to toggle status">
+                            <span class="ax-status-dot"></span>
+                            <span><?= ((int) $ft->status === 1) ? 'Active' : 'Inactive' ?></span>
+                        </a>
+                    </div>
+
+                    <div class="ax-acts">
+                        <button type="button"
+                                class="ax-act-btn editFileTypeBtn"
+                                data-id="<?= $ft->id ?>"
+                                data-name="<?= html_escape($ft->name) ?>"
+                                data-extension="<?= html_escape($ft->extension) ?>"
+                                data-mime-type="<?= html_escape($ft->mime_type) ?>"
+                                data-status="<?= $ft->status ?>"
+                                title="Edit File Type">
+                            <i class="fa-regular fa-pen-to-square"></i>
+                        </button>
+                        <button type="button"
+                                class="ax-act-btn del"
+                                onclick="confirmDelete('<?= base_url('file_type/delete/' . $ft->id) ?>', 'File Type &quot;<?= addslashes(html_escape($ft->extension)) ?>&quot;')"
+                                title="Delete File Type">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <div class="ax-empty">
+                <div class="ax-empty-ico"><i class="fa-solid fa-file-code"></i></div>
+                <h4>No file types configured</h4>
+                <p class="mb-3">Add allowed CAD, vector, or media extensions for catalog uploads.</p>
+                <button type="button" class="ax-btn primary sm" data-bs-toggle="modal" data-bs-target="#addFileTypeModal">
+                    <i class="fa-solid fa-plus"></i> Add First File Type
+                </button>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($totalCount > 0): ?>
+            <div class="ax-foot">
+                <div>
+                    Showing <strong><?= ($currentPage - 1) * $perPage + 1 ?></strong> to
+                    <strong><?= min($currentPage * $perPage, $totalCount) ?></strong> of
+                    <strong><?= $totalCount ?></strong> file types
                 </div>
 
-                <nav aria-label="File types pagination">
-                    <ul class="pagination pagination-sm mb-0 align-items-center">
-                        <!-- Previous Button -->
-                        <li class="page-item <?= ($current_page <= 1) ? 'disabled' : '' ?>">
-                            <a class="page-link" href="<?= ($current_page > 1) ? base_url('file_type?' . http_build_query(array_merge($_GET, ['page' => $current_page - 1]))) : '#' ?>" aria-label="Previous">
-                                <i class="fa-solid fa-chevron-left small"></i>
-                            </a>
-                        </li>
-
-                        <!-- Page numbers according to user specifications -->
-                        <?php
-                        $pages = [];
-                        if ($total_pages <= 5) {
-                            $pages = range(1, $total_pages);
-                        } elseif ($current_page <= 3) {
-                            $pages = [1, 2, 3, '...', $total_pages];
-                        } elseif ($current_page >= $total_pages - 2) {
-                            $pages = [1, '...', $total_pages - 2, $total_pages - 1, $total_pages];
-                        } else {
-                            $pages = [1, '...', $current_page - 1, $current_page, $current_page + 1, '...', $total_pages];
-                        }
-
-                        foreach ($pages as $p):
-                            if ($p === '...'):
-                        ?>
-                                <li class="page-item disabled"><span class="page-link border-0 text-muted px-2">...</span></li>
+                <?php if ($totalPages > 1): ?>
+                    <nav aria-label="File types pagination">
+                        <ul class="pagination pagination-sm mb-0 align-items-center">
+                            <li class="page-item <?= ($currentPage <= 1) ? 'disabled' : '' ?>">
+                                <a class="page-link" href="<?= ($currentPage > 1) ? base_url('file_type?' . http_build_query(array_merge($_GET, ['page' => $currentPage - 1]))) : '#' ?>" aria-label="Previous">
+                                    <i class="fa-solid fa-chevron-left small"></i>
+                                </a>
+                            </li>
+                            <?php
+                            $pages = [];
+                            if ($totalPages <= 5) {
+                                $pages = range(1, $totalPages);
+                            } elseif ($currentPage <= 3) {
+                                $pages = [1, 2, 3, '...', $totalPages];
+                            } elseif ($currentPage >= $totalPages - 2) {
+                                $pages = [1, '...', $totalPages - 2, $totalPages - 1, $totalPages];
+                            } else {
+                                $pages = [1, '...', $currentPage - 1, $currentPage, $currentPage + 1, '...', $totalPages];
+                            }
+                            foreach ($pages as $p):
+                                if ($p === '...'):
+                            ?>
+                                <li class="page-item disabled"><span class="page-link border-0">...</span></li>
                             <?php else: ?>
-                                <li class="page-item <?= ($p == $current_page) ? 'active' : '' ?>">
+                                <li class="page-item <?= ($p == $currentPage) ? 'active' : '' ?>">
                                     <a class="page-link" href="<?= base_url('file_type?' . http_build_query(array_merge($_GET, ['page' => $p]))) ?>"><?= $p ?></a>
                                 </li>
-                        <?php endif;
-                        endforeach; ?>
-
-                        <!-- Next Button -->
-                        <li class="page-item <?= ($current_page >= $total_pages) ? 'disabled' : '' ?>">
-                            <a class="page-link" href="<?= ($current_page < $total_pages) ? base_url('file_type?' . http_build_query(array_merge($_GET, ['page' => $current_page + 1]))) : '#' ?>" aria-label="Next">
-                                <i class="fa-solid fa-chevron-right small"></i>
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
-        <?php elseif (isset($total_rows) && $total_rows > 0): ?>
-            <div class="ft-foot">
-                <div class="ft-foot-text">
-                    Showing <strong>1</strong> to <strong><?= $total_rows ?></strong> of <strong><?= $total_rows ?></strong> file types
-                </div>
+                            <?php endif; endforeach; ?>
+                            <li class="page-item <?= ($currentPage >= $totalPages) ? 'disabled' : '' ?>">
+                                <a class="page-link" href="<?= ($currentPage < $totalPages) ? base_url('file_type?' . http_build_query(array_merge($_GET, ['page' => $currentPage + 1]))) : '#' ?>" aria-label="Next">
+                                    <i class="fa-solid fa-chevron-right small"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </div>
@@ -1650,24 +1637,23 @@
         setupAutocomplete('editExtension', 'editExtensionSuggestions', 'edit', 'ext');
         setupAutocomplete('editName', 'editNameSuggestions', 'edit', 'name');
 
-        // Populate Edit Modal
-        const editButtons = document.querySelectorAll('.editFileTypeBtn');
-        const editModal = new bootstrap.Modal(document.getElementById('editFileTypeModal'));
+        // Populate Edit Modal (delegated for AJAX pagination/search support)
+        const editModalEl = document.getElementById('editFileTypeModal');
         const editIdInput = document.getElementById('editFileTypeId');
         const editExtInput = document.getElementById('editExtension');
         const editNameInput = document.getElementById('editName');
         const editMimeInput = document.getElementById('editMimeType');
         const editStatusInput = document.getElementById('editStatus');
 
-        editButtons.forEach(btn => {
-            btn.addEventListener('click', function() {
-                editIdInput.value = this.dataset.id;
-                editExtInput.value = this.dataset.extension;
-                editNameInput.value = this.dataset.name;
-                editMimeInput.value = this.dataset.mimeType || '';
-                editStatusInput.value = this.dataset.status;
-                editModal.show();
-            });
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.editFileTypeBtn');
+            if (!btn) return;
+            editIdInput.value = btn.dataset.id;
+            editExtInput.value = btn.dataset.extension;
+            editNameInput.value = btn.dataset.name;
+            editMimeInput.value = btn.dataset.mimeType || '';
+            editStatusInput.value = btn.dataset.status;
+            bootstrap.Modal.getOrCreateInstance(editModalEl).show();
         });
     });
 </script>

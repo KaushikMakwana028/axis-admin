@@ -23,23 +23,23 @@
 
         body {
             font-family: "Poppins", sans-serif;
-            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            background: #fbf4f0;
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 1.5rem;
-            color: #334155;
+            color: #0f172a;
         }
 
         .login-card {
             background: #ffffff;
-            border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+            border-radius: 24px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 20px 44px -18px rgba(255, 107, 53, .22);
             width: 100%;
             max-width: 440px;
             overflow: hidden;
-            border: 1px solid #f1f5f9;
+            border: 1px solid #efe4dc;
         }
 
         .login-header {

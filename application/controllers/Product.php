@@ -112,14 +112,22 @@ class Product extends CI_Controller
         $this->db->limit($per_page, $offset);
         $products = $this->db->get()->result();
 
-        // Fetch attached file types for each product
-        foreach ($products as $prod) {
-            $this->db->select('pf.*, ft.name as file_type_name, ft.extension');
-            $this->db->from('product_files pf');
-            $this->db->join('file_types ft', 'ft.id = pf.file_type_id', 'inner');
-            $this->db->where('pf.product_id', $prod->id);
-            $this->db->order_by('pf.id', 'ASC');
-            $prod->files = $this->db->get()->result();
+        // Batch-fetch attached file types for all listed products (avoids N+1 queries)
+        if (!empty($products)) {
+            $prodIds = array_map(function ($p) { return (int)$p->id; }, $products);
+            $allFiles = $this->db->select('pf.*, ft.name as file_type_name, ft.extension')
+                ->from('product_files pf')
+                ->join('file_types ft', 'ft.id = pf.file_type_id', 'inner')
+                ->where_in('pf.product_id', $prodIds)
+                ->order_by('pf.id', 'ASC')
+                ->get()->result();
+            $filesByProd = [];
+            foreach ($allFiles as $af) {
+                $filesByProd[(int)$af->product_id][] = $af;
+            }
+            foreach ($products as $prod) {
+                $prod->files = isset($filesByProd[(int)$prod->id]) ? $filesByProd[(int)$prod->id] : [];
+            }
         }
 
         $data['products'] = $products;
@@ -834,10 +842,24 @@ class Product extends CI_Controller
     {
         $id = (int)$id;
         $product = $this->General_model->getOne('products', ['id' => $id]);
+        $new_status = null;
         if ($product) {
             $new_status = ((int)$product->status === 1) ? 0 : 1;
             $this->General_model->update('products', ['id' => $id], ['status' => $new_status]);
+            if ($this->input->is_ajax_request()) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'status' => true,
+                    'new_status' => $new_status,
+                    'message' => 'Status updated for "' . $product->name . '".',
+                ]);
+                exit;
+            }
             $this->session->set_flashdata('success', 'Status updated for "' . html_escape($product->name) . '".');
+        } elseif ($this->input->is_ajax_request()) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['status' => false, 'message' => 'Product not found.']);
+            exit;
         }
         redirect('product');
     }

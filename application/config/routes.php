@@ -90,6 +90,7 @@ $route['user/detail/(:num)'] = 'user/detail/$1';
 $route['user/view/(:num)'] = 'user/detail/$1';
 $route['user/status/(:num)'] = 'user/status/$1';
 $route['user/delete/(:num)'] = 'user/delete/$1';
+$route['user/ajax_credit_pool'] = 'user/ajax_credit_pool';
 $route['admin/users'] = 'user/index';
 
 // Backwards compatibility aliases for /admin routes
@@ -109,6 +110,18 @@ $route['admin/subcategory_delete/(:num)'] = 'sub_category/delete/$1';
 $route['admin/subcategory_status/(:num)'] = 'sub_category/status/$1';
 $route['admin/profile'] = 'profile/index';
 
+// PhotoCAD & Credit Management (Admin)
+$route['photocad'] = 'photocad/index';
+$route['photocad/convert'] = 'photocad/convert';
+$route['photocad/ajax_convert'] = 'photocad/ajax_convert';
+$route['photocad/ajax_status/(:num)'] = 'photocad/ajax_status/$1';
+$route['photocad/settings'] = 'photocad/settings';
+$route['photocad/plans'] = 'photocad/plans';
+$route['photocad/purchases'] = 'photocad/purchases';
+$route['photocad/conversions'] = 'photocad/conversions';
+$route['photocad/conversion/(:num)'] = 'photocad/conversion_detail/$1';
+$route['photocad/download/(:num)/(:any)'] = 'photocad/download/$1/$2';
+
 // API Routes
 $route['api/login'] = 'api/login';
 $route['api/register'] = 'api/register';
@@ -122,5 +135,15 @@ $route['api/get_subcategory_by_category'] = 'api/get_subcategory_by_category';
 $route['api/get_product_list'] = 'api/get_product_list';
 $route['api/get_product_detail'] = 'api/get_product_detail';
 $route['api/get_file_type_list'] = 'api/get_file_type_list';
+
+// PhotoCAD & Credits API Routes
+$route['api/get_credit_plans'] = 'api/get_credit_plans';
+$route['api/photocad_dashboard'] = 'api/photocad_dashboard';
+$route['api/photocad_purchase_plan'] = 'api/photocad_purchase_plan';
+$route['api/photocad_convert'] = 'api/photocad_convert';
+$route['api/photocad_status'] = 'api/photocad_status';
+$route['api/photocad_history'] = 'api/photocad_history';
+$route['api/photocad_download'] = 'api/photocad_download';
+$route['api/photocad_delete'] = 'api/photocad_delete';
 
 

@@ -153,7 +153,20 @@ class File_type extends CI_Controller
         if ($file_type) {
             $new_status = ((int)$file_type->status === 1) ? 0 : 1;
             $this->General_model->update('file_types', ['id' => $id], ['status' => $new_status]);
+            if ($this->input->is_ajax_request()) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'status' => true,
+                    'new_status' => $new_status,
+                    'message' => 'Status updated for "' . $file_type->extension . '".',
+                ]);
+                exit;
+            }
             $this->session->set_flashdata('success', 'Status updated for "' . html_escape($file_type->extension) . '".');
+        } elseif ($this->input->is_ajax_request()) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['status' => false, 'message' => 'File type not found.']);
+            exit;
         }
         redirect('file_type');
     }

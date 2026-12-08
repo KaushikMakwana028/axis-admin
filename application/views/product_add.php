@@ -9,21 +9,21 @@
        (--primary, --primary-light, --primary-dark) with fallbacks.
        ========================================================== */
     .ap-page {
-        --ap-primary: var(--primary, #ff6b35);
-        --ap-primary-light: var(--primary-light, #fff1ea);
-        --ap-primary-dark: var(--primary-dark, #e8501a);
-        --ap-ink: #0f172a;
-        --ap-text: #334155;
-        --ap-muted: #64748b;
-        --ap-faint: #94a3b8;
-        --ap-line: #e2e8f0;
-        --ap-line-soft: #f1f5f9;
-        --ap-soft: #f8fafc;
+        --ap-primary: var(--brand, #ff6b35);
+        --ap-primary-light: var(--tint, #fff1ea);
+        --ap-primary-dark: var(--brand-lo, #e8501a);
+        --ap-ink: var(--ink, #0f172a);
+        --ap-text: var(--ink, #334155);
+        --ap-muted: var(--mut, #64748b);
+        --ap-faint: var(--mut, #94a3b8);
+        --ap-line: var(--line, #efe4dc);
+        --ap-line-soft: var(--line, #f1f5f9);
+        --ap-soft: var(--soft, #fdf8f5);
         --ap-peach-line: #ffd4c2;
         --ap-danger: #dc2626;
         --ap-ring: color-mix(in srgb, var(--ap-primary) 16%, transparent);
         --ap-radius: 18px;
-        --ap-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -8px rgba(15, 23, 42, .08);
+        --ap-shadow: var(--sh, 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -8px rgba(15, 23, 42, .08));
 
         font-family: 'Poppins', sans-serif;
         color: var(--ap-text);

@@ -1,298 +1,332 @@
-<style>
-    .ud-page {
-        --ud-primary: var(--primary, #ff6b35);
-        --ud-primary-light: var(--primary-light, #fff1ea);
-        --ud-primary-dark: var(--primary-dark, #e8501a);
-        --ud-ink: #0f172a;
-        --ud-text: #334155;
-        --ud-muted: #64748b;
-        --ud-line: #e2e8f0;
-        --ud-soft: #f8fafc;
-        --ud-radius: 18px;
-        --ud-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -8px rgba(15, 23, 42, .08);
-        font-family: 'Poppins', sans-serif;
-        color: var(--ud-text);
+<?php $this->load->view('partials/fb_axis_styles'); ?>
+<?php
+$userInitials = strtoupper(substr(trim($user->name ?: 'U'), 0, 2)) ?: 'U';
+$userCredits = isset($user->credits) ? (int)$user->credits : 0;
+$totalConvs = !empty($conversions) ? count($conversions) : 0;
+$totalSpent = 0;
+if (!empty($transactions)) {
+    foreach ($transactions as $t) {
+        if ($t->type === 'debit' && $t->source === 'photocad_convert') {
+            $totalSpent += (int)$t->amount;
+        } elseif ($t->type === 'refund') {
+            $totalSpent = max(0, $totalSpent - (int)$t->amount);
+        }
     }
+}
+$totalPurchases = !empty($purchases) ? count($purchases) : 0;
+?>
 
-    .ud-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem 1.5rem;
-        flex-wrap: wrap;
-        margin-bottom: 1.5rem;
-    }
-
-    .ud-back {
-        display: inline-flex;
-        align-items: center;
-        gap: .45rem;
-        padding: .35rem .85rem;
-        margin-bottom: .75rem;
-        font-size: .8rem;
-        font-weight: 600;
-        color: var(--ud-muted);
-        background: #fff;
-        border: 1px solid var(--ud-line);
-        border-radius: 999px;
-        text-decoration: none;
-        transition: all .2s ease;
-    }
-
-    .ud-back:hover {
-        color: var(--ud-primary-dark);
-        border-color: #ffd4c2;
-        background: var(--ud-primary-light);
-    }
-
-    .ud-title {
-        margin: 0 0 .25rem;
-        font-size: clamp(1.3rem, 1rem + 1.2vw, 1.85rem);
-        font-weight: 700;
-        color: var(--ud-ink);
-    }
-
-    .ud-subtitle {
-        margin: 0;
-        font-size: .88rem;
-        color: var(--ud-muted);
-    }
-
-    .ud-actions {
-        display: flex;
-        align-items: center;
-        gap: .65rem;
-        flex-wrap: wrap;
-    }
-
-    .ud-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: .45rem;
-        padding: .62rem 1.15rem;
-        font-size: .86rem;
-        font-weight: 600;
-        border-radius: 12px;
-        border: 1px solid transparent;
-        text-decoration: none;
-        cursor: pointer;
-        transition: all .18s ease;
-    }
-
-    .ud-btn-light {
-        background: #fff;
-        border-color: var(--ud-line);
-        color: var(--ud-text);
-    }
-
-    .ud-btn-light:hover {
-        border-color: #cbd5e1;
-        color: var(--ud-ink);
-    }
-
-    .ud-btn-danger-outline {
-        color: #dc2626;
-        background: #fff;
-        border-color: #fecaca;
-    }
-
-    .ud-btn-danger-outline:hover {
-        color: #fff;
-        background: #dc2626;
-        border-color: #dc2626;
-    }
-
-    .ud-card {
-        background: #fff;
-        border: 1px solid var(--ud-line);
-        border-radius: var(--ud-radius);
-        box-shadow: var(--ud-shadow);
-        padding: clamp(1.25rem, 2vw, 2rem);
-    }
-
-    .ud-profile-banner {
-        display: flex;
-        align-items: center;
-        gap: 1.5rem;
-        flex-wrap: wrap;
-        padding-bottom: 1.5rem;
-        border-bottom: 1px solid #f1f5f9;
-        margin-bottom: 1.5rem;
-    }
-
-    .ud-avatar {
-        width: 96px;
-        height: 96px;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 3px solid #ffd4c2;
-        background: #fff8f5;
-        flex-shrink: 0;
-    }
-
-    .ud-avatar-initials {
-        width: 96px;
-        height: 96px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--primary-gradient);
-        color: #fff;
-        font-size: 2.2rem;
-        font-weight: 700;
-        box-shadow: 0 8px 20px rgba(255, 107, 53, .28);
-        flex-shrink: 0;
-    }
-
-    .ud-badges {
-        display: flex;
-        align-items: center;
-        gap: .55rem;
-        flex-wrap: wrap;
-        margin-top: .5rem;
-    }
-
-    .ud-role-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: .4rem;
-        padding: .35rem .85rem;
-        font-size: .78rem;
-        font-weight: 600;
-        border-radius: 999px;
-        color: var(--ud-primary-dark);
-        background: var(--ud-primary-light);
-        border: 1px solid #ffd4c2;
-    }
-
-    .ud-info-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-        gap: 1.15rem;
-    }
-
-    .ud-info-item {
-        background: var(--ud-soft);
-        border: 1px solid var(--ud-line);
-        border-radius: 14px;
-        padding: 1rem 1.15rem;
-    }
-
-    .ud-info-label {
-        font-size: .75rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: .04em;
-        color: var(--ud-muted);
-        margin-bottom: .35rem;
-    }
-
-    .ud-info-value {
-        font-size: .95rem;
-        font-weight: 600;
-        color: var(--ud-ink);
-        overflow-wrap: anywhere;
-    }
-</style>
-
-<div class="ud-page">
-    <div class="ud-header">
-        <div>
-            <a href="<?= base_url('user') ?>" class="ud-back">
-                <i class="fa-solid fa-arrow-left"></i>
-                <span>Back to Users</span>
-            </a>
-            <h1 class="ud-title">User Account Details</h1>
-            <p class="ud-subtitle">Complete profile information and account status for registered user.</p>
+<div class="ax-wrap">
+    <!-- FilterBook-style Header -->
+    <div class="ax-head">
+        <div class="ax-head-left">
+            <div class="ax-head-avatar round">
+                <?php if (!empty($user->profile_image) && file_exists(FCPATH . $user->profile_image)): ?>
+                    <img src="<?= base_url($user->profile_image) ?>" alt="<?= html_escape($user->name) ?>">
+                <?php else: ?>
+                    <?= html_escape($userInitials) ?>
+                <?php endif; ?>
+            </div>
+            <div class="ax-head-title">
+                <h1><?= html_escape($user->name) ?></h1>
+                <p>
+                    #USR-<?= str_pad((int)$user->id, 4, '0', STR_PAD_LEFT) ?> ·
+                    <?= html_escape($user->email) ?> ·
+                    <span class="ax-status <?= ((int)$user->status === 1) ? 'complete' : 'failed' ?>" style="padding: 2px 8px; font-size: 11px;">
+                        <span class="ax-status-dot"></span><?= ((int)$user->status === 1) ? 'Active' : 'Inactive' ?>
+                    </span>
+                </p>
+            </div>
         </div>
 
-        <?php if ((int)$user->role !== 1): ?>
-        <div class="ud-actions">
-            <a href="<?= base_url('user/status/' . $user->id . '?redirect=detail') ?>" class="ud-btn ud-btn-light">
-                <i class="fa-solid fa-power-off"></i>
-                <span><?= ((int)$user->status === 1) ? 'Deactivate User' : 'Activate User' ?></span>
+        <div class="ax-head-actions">
+            <a href="<?= base_url('user') ?>" class="ax-btn">
+                <i class="fa-solid fa-arrow-left"></i> Back to Users
             </a>
+            <?php if ((int)$user->role !== 1): ?>
+                <a href="<?= base_url('photocad/conversions?user_id=' . $user->id) ?>" class="ax-btn primary">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> All Conversions
+                </a>
+                <a href="<?= base_url('user/status/' . $user->id . '?redirect=detail') ?>" class="ax-btn">
+                    <i class="fa-solid fa-power-off"></i> <?= ((int)$user->status === 1) ? 'Deactivate' : 'Activate' ?>
+                </a>
+                <button type="button"
+                        class="ax-btn del full-mob"
+                        onclick="confirmDelete('<?= base_url('user/delete/' . $user->id) ?>', 'User &quot;<?= addslashes(html_escape($user->name)) ?>&quot;')">
+                    <i class="fa-solid fa-trash"></i> Delete User
+                </button>
+            <?php endif; ?>
+        </div>
+    </div>
 
-            <button type="button"
-                    class="ud-btn ud-btn-danger-outline"
-                    onclick="confirmDelete('<?= base_url('user/delete/' . $user->id) ?>', 'User &quot;<?= addslashes(html_escape($user->name)) ?>&quot;')">
-                <i class="fa-solid fa-trash"></i>
-                <span>Delete User</span>
-            </button>
+    <?php if ((int)$user->role !== 1): ?>
+    <!-- KPI Row -->
+    <div class="ax-kpi-row">
+        <div class="ax-kpi-card">
+            <div>
+                <div class="ax-kpi-label">Credits Left</div>
+                <div class="ax-kpi-val"><?= number_format($userCredits) ?></div>
+                <div class="ax-kpi-sub">Available PhotoCAD balance</div>
+            </div>
+            <div class="ax-kpi-ico orange"><i class="fa-solid fa-coins"></i></div>
+        </div>
+        <div class="ax-kpi-card">
+            <div>
+                <div class="ax-kpi-label">PhotoCAD Conversions</div>
+                <div class="ax-kpi-val"><?= number_format($totalConvs) ?></div>
+                <div class="ax-kpi-sub">Recent conversions logged</div>
+            </div>
+            <div class="ax-kpi-ico blue"><i class="fa-solid fa-vector-square"></i></div>
+        </div>
+        <div class="ax-kpi-card">
+            <div>
+                <div class="ax-kpi-label">Net Credits Used</div>
+                <div class="ax-kpi-val"><?= number_format($totalSpent) ?></div>
+                <div class="ax-kpi-sub">After automatic refunds</div>
+            </div>
+            <div class="ax-kpi-ico green"><i class="fa-solid fa-bolt"></i></div>
+        </div>
+        <div class="ax-kpi-card">
+            <div>
+                <div class="ax-kpi-label">Plan Orders</div>
+                <div class="ax-kpi-val"><?= number_format($totalPurchases) ?></div>
+                <div class="ax-kpi-sub">Purchased or assigned</div>
+            </div>
+            <div class="ax-kpi-ico purple"><i class="fa-solid fa-receipt"></i></div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- 2-Column Info + Credit Management Cards -->
+    <div class="ax-cards-grid">
+        <!-- Card 1: Profile Details -->
+        <div class="ax-panel mb-0">
+            <div class="ax-panel-head">
+                <div class="ax-panel-head-left">
+                    <div class="ax-panel-ico"><i class="fa-solid fa-user"></i></div>
+                    <h3>Account &amp; Contact Information</h3>
+                </div>
+                <span class="ax-panel-count"><?= ((int)$user->role === 1) ? 'Administrator' : 'Customer' ?></span>
+            </div>
+            <div class="ax-panel-body">
+                <div class="ax-info-row">
+                    <span class="ax-info-label"><i class="fa-solid fa-id-badge"></i> User ID</span>
+                    <span class="ax-info-val">#<?= (int)$user->id ?></span>
+                </div>
+                <div class="ax-info-row">
+                    <span class="ax-info-label"><i class="fa-regular fa-envelope"></i> Email</span>
+                    <span class="ax-info-val"><?= html_escape($user->email) ?></span>
+                </div>
+                <div class="ax-info-row">
+                    <span class="ax-info-label"><i class="fa-solid fa-phone"></i> Phone</span>
+                    <span class="ax-info-val"><?= !empty($user->phone) ? html_escape($user->phone) : '<span class="text-muted fw-normal">Not provided</span>' ?></span>
+                </div>
+                <div class="ax-info-row">
+                    <span class="ax-info-label"><i class="fa-regular fa-calendar"></i> Registered</span>
+                    <span class="ax-info-val"><?= date('d M Y, h:i A', strtotime($user->created_at)) ?></span>
+                </div>
+                <div class="ax-info-row">
+                    <span class="ax-info-label"><i class="fa-solid fa-location-dot"></i> Address</span>
+                    <span class="ax-info-val"><?= !empty($user->address) ? nl2br(html_escape($user->address)) : '<span class="text-muted fw-normal">No address saved</span>' ?></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2: Credit Allocation & Plan Assignment -->
+        <?php if ((int)$user->role !== 1): ?>
+        <div class="ax-panel mb-0">
+            <div class="ax-panel-head">
+                <div class="ax-panel-head-left">
+                    <div class="ax-panel-ico"><i class="fa-solid fa-coins"></i></div>
+                    <h3>Allocate Credits or Assign Plan</h3>
+                </div>
+                <span class="ax-panel-count"><?= $userCredits ?> Credits</span>
+            </div>
+            <div class="ax-panel-body">
+                <div id="axCreditPoolBox" class="p-3 rounded-3 mb-3" style="background: var(--ax-soft); border: 1px solid var(--ax-line);">
+                    <div class="d-flex align-items-center gap-2 small text-muted">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                        <span>Loading real PhotoCAD credit pool...</span>
+                    </div>
+                </div>
+
+                <form action="<?= base_url('user/adjust_credits/' . $user->id) ?>" method="POST" class="mb-3 pb-3 border-bottom">
+                    <label class="ax-field-label">Quick Plan Assignment</label>
+                    <input type="hidden" name="credit_action" value="assign_plan">
+                    <div class="d-flex gap-2 flex-wrap mb-2">
+                        <select name="plan_id" class="ax-select flex-grow-1" style="min-width: 190px;" required>
+                            <option value="">-- Choose Credit Plan --</option>
+                            <?php if (!empty($plans)): foreach ($plans as $pl): ?>
+                                <option value="<?= (int)$pl->id ?>"><?= html_escape($pl->name) ?> (+<?= (int)$pl->credits ?> credits · <?= html_escape($pl->currency) ?> <?= number_format((float)$pl->price, 0) ?>)</option>
+                            <?php endforeach; endif; ?>
+                        </select>
+                        <button type="submit" class="ax-btn primary">Assign Plan</button>
+                    </div>
+                    <input type="text" name="note" class="ax-input" placeholder="Optional note (e.g. Paid via UPI / Cash)">
+                </form>
+
+                <form action="<?= base_url('user/adjust_credits/' . $user->id) ?>" method="POST">
+                    <label class="ax-field-label">Manual Credit Adjustment</label>
+                    <div class="row g-2">
+                        <div class="col-5">
+                            <select name="credit_action" class="ax-select">
+                                <option value="add">Add (+)</option>
+                                <option value="deduct">Deduct (-)</option>
+                            </select>
+                        </div>
+                        <div class="col-7">
+                            <input type="number" name="amount" class="ax-input" min="1" placeholder="Number of credits" required>
+                        </div>
+                        <div class="col-8">
+                            <input type="text" name="note" class="ax-input" placeholder="Adjustment reason...">
+                        </div>
+                        <div class="col-4">
+                            <button type="submit" class="ax-btn w-100">Apply</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
         </div>
         <?php endif; ?>
     </div>
 
-    <div class="ud-card">
-        <div class="ud-profile-banner">
-            <?php if (!empty($user->profile_image) && file_exists(FCPATH . $user->profile_image)): ?>
-                <img src="<?= base_url($user->profile_image) ?>" alt="<?= html_escape($user->name) ?>" class="ud-avatar">
-            <?php else: ?>
-                <div class="ud-avatar-initials">
-                    <?= strtoupper(substr($user->name ? $user->name : 'U', 0, 1)) ?>
-                </div>
-            <?php endif; ?>
-
-            <div>
-                <h2 class="h4 fw-bold text-dark mb-1"><?= html_escape($user->name) ?></h2>
-                <div class="text-muted small">
-                    <i class="fa-regular fa-envelope me-1"></i><?= html_escape($user->email) ?>
-                </div>
-                <div class="ud-badges">
-                    <span class="ud-role-chip">
-                        <i class="fa-solid fa-user-tag"></i>
-                        <?= ((int)$user->role === 1) ? 'Administrator' : 'Registered User' ?>
-                    </span>
-
-                    <span class="badge-status <?= ((int)$user->status === 1) ? 'active' : 'inactive' ?>">
-                        <span class="status-dot"></span>
-                        <span><?= ((int)$user->status === 1) ? 'Active' : 'Inactive' ?></span>
-                    </span>
-                </div>
+    <?php if ((int)$user->role !== 1): ?>
+    <!-- PhotoCAD Conversions History Panel -->
+    <div class="ax-panel">
+        <div class="ax-panel-head">
+            <div class="ax-panel-head-left">
+                <div class="ax-panel-ico"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                <h3>PhotoCAD Conversion History</h3>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="ax-panel-count"><?= $totalConvs ?> Shown</span>
+                <a href="<?= base_url('photocad/conversions?user_id=' . $user->id) ?>" class="ax-btn sm">View All</a>
             </div>
         </div>
 
-        <div class="ud-info-grid">
-            <div class="ud-info-item">
-                <div class="ud-info-label">User ID</div>
-                <div class="ud-info-value">#<?= (int)$user->id ?></div>
+        <?php if (!empty($conversions)): ?>
+            <div class="ax-cols" style="grid-template-columns: 110px 2fr 1.1fr 1fr 1.2fr 90px;">
+                <div>Preview</div>
+                <div>Drawing Title</div>
+                <div>Dimensions</div>
+                <div>Status</div>
+                <div>Created</div>
+                <div class="text-end">Action</div>
             </div>
-
-            <div class="ud-info-item">
-                <div class="ud-info-label">Full Name</div>
-                <div class="ud-info-value"><?= html_escape($user->name) ?></div>
-            </div>
-
-            <div class="ud-info-item">
-                <div class="ud-info-label">Email Address</div>
-                <div class="ud-info-value"><?= html_escape($user->email) ?></div>
-            </div>
-
-            <div class="ud-info-item">
-                <div class="ud-info-label">Phone Number</div>
-                <div class="ud-info-value">
-                    <?= !empty($user->phone) ? html_escape($user->phone) : '<span class="text-muted fst-italic fw-normal">Not provided</span>' ?>
+            <?php foreach ($conversions as $cv): ?>
+                <div class="ax-row" style="grid-template-columns: 110px 2fr 1.1fr 1fr 1.2fr 90px;">
+                    <div class="d-flex gap-2">
+                        <?php if (!empty($cv->input_image_path) && file_exists(FCPATH . $cv->input_image_path)): ?>
+                            <img src="<?= base_url($cv->input_image_path) ?>" alt="Input" style="width: 40px; height: 40px; object-fit: cover; border-radius: 8px; border: 1px solid var(--ax-line);">
+                        <?php endif; ?>
+                        <?php if (!empty($cv->preview_image_path) && file_exists(FCPATH . $cv->preview_image_path)): ?>
+                            <img src="<?= base_url($cv->preview_image_path) ?>" alt="Vector" style="width: 40px; height: 40px; object-fit: contain; border-radius: 8px; border: 1px solid #ffd4c2; background: #fff;">
+                        <?php endif; ?>
+                    </div>
+                    <div>
+                        <div class="fw-semibold text-dark"><?= html_escape($cv->title ?: $cv->original_filename) ?></div>
+                        <div class="small text-muted"><?= (int)$cv->credits_charged ?> credit<?= (int)$cv->credit_refunded ? ' (Refunded)' : '' ?></div>
+                    </div>
+                    <div class="small text-muted">
+                        <?= $cv->width_mm ? (round((float)$cv->width_mm) . ' × ' . round((float)$cv->height_mm) . ' mm') : '—' ?>
+                    </div>
+                    <div>
+                        <span class="ax-status <?= html_escape($cv->status) ?>"><span class="ax-status-dot"></span><?= ucfirst(html_escape($cv->status)) ?></span>
+                    </div>
+                    <div class="small text-muted"><?= date('d M Y, h:i A', strtotime($cv->created_at)) ?></div>
+                    <div class="text-end">
+                        <a href="<?= base_url('photocad/conversion/' . $cv->id) ?>" class="ax-btn sm">
+                            <i class="fa-solid fa-eye"></i> View
+                        </a>
+                    </div>
                 </div>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <div class="ax-empty">
+                <div class="ax-empty-ico"><i class="fa-solid fa-vector-square"></i></div>
+                <h4>No conversions yet</h4>
+                <p>This user has not converted any photos to CAD vectors yet.</p>
             </div>
-
-            <div class="ud-info-item">
-                <div class="ud-info-label">Registered On</div>
-                <div class="ud-info-value"><?= date('M d, Y · h:i A', strtotime($user->created_at)) ?></div>
-            </div>
-
-            <div class="ud-info-item">
-                <div class="ud-info-label">Last Updated</div>
-                <div class="ud-info-value"><?= !empty($user->updated_at) ? date('M d, Y · h:i A', strtotime($user->updated_at)) : '—' ?></div>
-            </div>
-
-            <div class="ud-info-item" style="grid-column: 1 / -1;">
-                <div class="ud-info-label">Address</div>
-                <div class="ud-info-value">
-                    <?= !empty($user->address) ? nl2br(html_escape($user->address)) : '<span class="text-muted fst-italic fw-normal">No address saved</span>' ?>
-                </div>
-            </div>
-        </div>
+        <?php endif; ?>
     </div>
+
+    <!-- Credit Transaction Ledger Panel -->
+    <div class="ax-panel mb-0">
+        <div class="ax-panel-head">
+            <div class="ax-panel-head-left">
+                <div class="ax-panel-ico"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                <h3>Credit Transaction Ledger</h3>
+            </div>
+            <span class="ax-panel-count"><?= !empty($transactions) ? count($transactions) : 0 ?> Entries</span>
+        </div>
+
+        <?php if (!empty($transactions)): ?>
+            <div class="ax-cols" style="grid-template-columns: 110px 100px 110px 2.5fr 1.3fr;">
+                <div>Type</div>
+                <div>Change</div>
+                <div>Balance</div>
+                <div>Description</div>
+                <div>Date</div>
+            </div>
+            <?php foreach ($transactions as $tx): ?>
+                <div class="ax-row" style="grid-template-columns: 110px 100px 110px 2.5fr 1.3fr;">
+                    <div>
+                        <span class="ax-status <?= html_escape($tx->type) ?>"><span class="ax-status-dot"></span><?= ucfirst(html_escape($tx->type)) ?></span>
+                    </div>
+                    <div class="fw-bold"><?= ($tx->type === 'debit' ? '-' : '+') . (int)$tx->amount ?></div>
+                    <div class="text-muted"><?= (int)$tx->balance_after ?> left</div>
+                    <div class="small text-dark"><?= html_escape($tx->description) ?></div>
+                    <div class="small text-muted"><?= date('d M Y, h:i A', strtotime($tx->created_at)) ?></div>
+                </div>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <div class="ax-empty">
+                <div class="ax-empty-ico"><i class="fa-solid fa-receipt"></i></div>
+                <h4>No credit transactions</h4>
+                <p>Credit allocations, debits, and automatic refunds will appear here.</p>
+            </div>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var box = document.getElementById('axCreditPoolBox');
+    if (!box) return;
+    fetch('<?= base_url('user/ajax_credit_pool') ?>', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function(r) { return r.json(); })
+        .then(function(pool) {
+            if (pool && pool.ok) {
+                var avail = parseInt(pool.available_to_allocate || 0, 10);
+                var hasAvail = avail > 0;
+                box.style.background = hasAvail ? 'var(--ax-soft)' : 'var(--ax-red-bg)';
+                box.style.border = '1px solid ' + (hasAvail ? 'var(--ax-line)' : 'rgba(224,67,74,.35)');
+                var html = '<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small">'
+                    + '<span>Real PhotoCAD Master: <strong>' + parseInt(pool.master_remaining || 0, 10) + '</strong></span>'
+                    + '<span>Allocated to Users: <strong>' + parseInt(pool.users_allocated || 0, 10) + '</strong></span>'
+                    + '<span style="color: ' + (hasAvail ? 'var(--ax-green)' : 'var(--ax-red)') + ';">'
+                    + 'Available to Give: <strong>' + avail + '</strong>'
+                    + '</span></div>';
+                if (!hasAvail) {
+                    html += '<div class="small fw-semibold mt-1" style="color: var(--ax-red);">'
+                        + '<i class="fa-solid fa-triangle-exclamation me-1"></i>Credit is finished! Recharge your PhotoCAD Master account before allocating more credits.'
+                        + '</div>';
+                }
+                box.innerHTML = html;
+            } else {
+                box.style.background = 'var(--ax-red-bg)';
+                box.style.border = '1px solid rgba(224,67,74,.35)';
+                var msg = (pool && pool.message) ? pool.message : 'Could not reach PhotoCAD API.';
+                box.innerHTML = '<div class="small fw-semibold" style="color: var(--ax-red);">'
+                    + '<i class="fa-solid fa-triangle-exclamation me-1"></i>' + msg + '</div>';
+            }
+        })
+        .catch(function() {
+            box.style.background = 'var(--ax-red-bg)';
+            box.style.border = '1px solid rgba(224,67,74,.35)';
+            box.innerHTML = '<div class="small fw-semibold" style="color: var(--ax-red);">'
+                + '<i class="fa-solid fa-triangle-exclamation me-1"></i>Could not reach PhotoCAD API.</div>';
+        });
+});
+</script>

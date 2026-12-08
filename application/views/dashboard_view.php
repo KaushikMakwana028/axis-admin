@@ -1,1716 +1,1045 @@
-<!-- Chart.js CDN -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<?php
+defined('BASEPATH') or exit('No direct script access allowed');
+$this->load->view('partials/fb_axis_styles');
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+$adminName      = $this->session->userdata('admin_name') ?: 'Admin';
+$adminFirstName = explode(' ', trim($adminName))[0] ?: 'Admin';
+
+$total_products      = isset($total_products) ? (int) $total_products : 0;
+$active_products     = isset($active_products) ? (int) $active_products : 0;
+$inactive_products   = isset($inactive_products) ? (int) $inactive_products : 0;
+$total_categories    = isset($total_categories) ? (int) $total_categories : 0;
+$active_categories   = isset($active_categories) ? (int) $active_categories : 0;
+$total_subcategories = isset($total_subcategories) ? (int) $total_subcategories : 0;
+$total_file_types    = isset($total_file_types) ? (int) $total_file_types : 0;
+$active_file_types   = isset($active_file_types) ? (int) $active_file_types : 0;
+$total_files         = isset($total_files) ? (int) $total_files : 0;
+$total_storage       = isset($total_storage_formatted) ? $total_storage_formatted : '0 B';
+
+$total_users  = isset($total_users) ? (int) $total_users : 0;
+$active_users = isset($active_users) ? (int) $active_users : 0;
+
+$pc_total_conversions      = isset($pc_total_conversions) ? (int) $pc_total_conversions : 0;
+$pc_complete_conversions   = isset($pc_complete_conversions) ? (int) $pc_complete_conversions : 0;
+$pc_processing_conversions = isset($pc_processing_conversions) ? (int) $pc_processing_conversions : 0;
+$pc_failed_conversions     = isset($pc_failed_conversions) ? (int) $pc_failed_conversions : 0;
+$pc_pending_purchases      = isset($pc_pending_purchases) ? (int) $pc_pending_purchases : 0;
+
+$pc_credits_allocated = isset($pc_credits_allocated) ? (int) $pc_credits_allocated : 0;
+$pc_credits_used      = isset($pc_credits_used) ? (int) $pc_credits_used : 0;
+$pc_credits_left      = isset($pc_credits_left) ? (int) $pc_credits_left : 0;
+$pc_credits_refunded  = isset($pc_credits_refunded) ? (int) $pc_credits_refunded : 0;
+
+// Donut math for PhotoCAD Conversions (matching FilterBook ring)
+$R = 52;
+$C = 2 * M_PI * $R;
+$donutTotal = max(1, $pc_total_conversions);
+$doneLen = ($pc_complete_conversions / $donutTotal) * $C;
+$procLen = ($pc_processing_conversions / $donutTotal) * $C;
+$failLen = ($pc_failed_conversions / $donutTotal) * $C;
+
+// Category bar chart data
+$cat_labels = !empty($cat_labels) ? $cat_labels : [];
+$cat_counts = !empty($cat_counts) ? $cat_counts : [];
+$maxCatCount = !empty($cat_counts) ? max(1, max($cat_counts)) : 10;
+
+// Top formats bars
+$top_formats = !empty($top_formats) ? $top_formats : [];
+$maxFmtCount = 1;
+foreach ($top_formats as $f) {
+    if ((int) $f->file_count > $maxFmtCount) {
+        $maxFmtCount = (int) $f->file_count;
+    }
+}
+
+// PhotoCAD Master account
+$pcOk          = !empty($photocad_account['ok']) && is_array($photocad_account['data']);
+$pcAcc         = $pcOk ? $photocad_account['data'] : [];
+$pcPaidCredits = (int) ($pcAcc['credits']['total'] ?? 0);
+$pcFreeRem     = (int) ($pcAcc['free_conversions']['remaining'] ?? 0);
+$pcFreeGrant   = (int) ($pcAcc['free_conversions']['granted'] ?? 0);
+$pcCreditsLeft = $pcPaidCredits + $pcFreeRem;
+$pcCeilUsed    = (int) ($pcAcc['ceiling']['used'] ?? 0);
+$pcCeilLimit   = $pcAcc['ceiling']['limit'] ?? null;
+$pcMasterTotal = $pcCreditsLeft + $pcCeilUsed;
+$pcPlanName    = ucfirst((string) ($pcAcc['plan'] ?? 'Free'));
+$pcKeyPrefix   = html_escape(substr((string) ($photocad_settings->api_key ?? ''), 0, 14) . '...');
+?>
 
 <style>
-    /* ==========================================================
-       Dashboard — page scoped (.db-page), Poppins only
-       Colors come from the existing theme variables
-       (--primary, --primary-light, --primary-dark) with fallbacks.
-       ========================================================== */
-    .db-page {
-        --db-primary: var(--primary, #ff6b35);
-        --db-primary-light: var(--primary-light, #fff1ea);
-        --db-primary-dark: var(--primary-dark, #e8501a);
-        --db-ink: #0f172a;
-        --db-text: #334155;
-        --db-muted: #64748b;
-        --db-faint: #94a3b8;
-        --db-line: #e2e8f0;
-        --db-line-soft: #f1f5f9;
-        --db-soft: #f8fafc;
-        --db-peach-line: #ffd4c2;
-        --db-purple: #8b5cf6;
-        --db-green: #10b981;
-        --db-blue: #3b82f6;
-        --db-radius: 18px;
-        --db-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -10px rgba(15, 23, 42, .08);
-
-        font-family: 'Poppins', sans-serif;
-        color: var(--db-text);
-        -webkit-font-smoothing: antialiased;
+    /* FilterBook Dashboard Exact Components (AXIS Orange Palette) */
+    .hello {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+        flex-wrap: wrap;
     }
-
-    .db-page *,
-    .db-page *::before,
-    .db-page *::after {
-        box-sizing: border-box;
-    }
-
-    .db-page h1,
-    .db-page h2,
-    .db-page h3,
-    .db-page h4,
-    .db-page h5,
-    .db-page h6,
-    .db-page p,
-    .db-page span,
-    .db-page a,
-    .db-page button,
-    .db-page div,
-    .db-page th,
-    .db-page td,
-    .db-page small,
-    .db-page strong {
-        font-family: 'Poppins', sans-serif;
-    }
-
-    /* ---------- Buttons ---------- */
-    .db-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: .5rem;
-        padding: .65rem 1.2rem;
-        font-size: .84rem;
-        font-weight: 600;
+    .hello h1 {
+        font-size: clamp(24px, 3vw, 32px);
+        font-weight: 700;
+        letter-spacing: -.02em;
         line-height: 1.2;
-        border: 1px solid transparent;
-        border-radius: 12px;
-        text-decoration: none;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: transform .15s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease, color .2s ease;
+        margin: 4px 0 8px;
+        color: var(--ink);
+    }
+    .hello p {
+        margin: 0;
+        max-width: 660px;
+        line-height: 1.6;
+        color: var(--mut);
+        font-size: 13.5px;
+    }
+    .hello p b {
+        color: var(--ink);
+        font-weight: 600;
     }
 
-    .db-btn:active {
-        transform: translateY(1px);
-    }
-
-    .db-btn-primary {
-        color: #fff;
-        background: linear-gradient(135deg, var(--db-primary), var(--db-primary-dark));
-        box-shadow: 0 6px 16px -6px var(--db-primary);
-    }
-
-    .db-btn-primary:hover {
-        color: #fff;
-        transform: translateY(-1px);
-        box-shadow: 0 10px 22px -8px var(--db-primary);
-    }
-
-    .db-btn-outline {
-        color: var(--db-primary-dark);
-        background: #fff;
-        border-color: var(--db-peach-line);
-    }
-
-    .db-btn-outline:hover {
-        color: #fff;
-        background: var(--db-primary);
-        border-color: var(--db-primary);
-    }
-
-    .db-btn-light {
-        color: var(--db-text);
-        background: #fff;
-        border-color: var(--db-line);
-    }
-
-    .db-btn-light:hover {
-        color: var(--db-ink);
-        background: var(--db-soft);
-        border-color: #cbd5e1;
-    }
-
-    .db-btn-light i {
-        color: var(--db-primary);
-    }
-
-    .db-btn-sm {
-        padding: .45rem .9rem;
-        font-size: .78rem;
-        border-radius: 10px;
-    }
-
-    /* ---------- Hero ---------- */
-    .db-hero {
+    /* KPI Sparkline Cards */
+    .kpi {
+        --c: var(--brand);
+        padding: 18px;
+        border-radius: 20px;
+        height: 100%;
+        background: var(--card);
+        border: 1px solid var(--line);
+        box-shadow: var(--sh);
         position: relative;
         overflow: hidden;
-        padding: clamp(1.1rem, .7rem + 1.6vw, 1.75rem);
-        margin-bottom: 1.5rem;
-        background: linear-gradient(135deg, #ffffff 0%, #fff7f2 100%);
-        border: 1px solid #ffe2d4;
-        border-radius: 22px;
-        box-shadow: 0 8px 30px -12px rgba(255, 107, 53, .18);
+        transition: transform .22s, box-shadow .22s;
     }
-
-    .db-hero::after {
-        content: '';
-        position: absolute;
-        top: -60px;
-        right: -50px;
-        width: 220px;
-        height: 220px;
-        background: radial-gradient(circle, rgba(255, 107, 53, .16) 0%, rgba(255, 107, 53, 0) 70%);
-        border-radius: 50%;
-        pointer-events: none;
-    }
-
-    .db-hero-inner {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 1.1rem 1.5rem;
-    }
-
-    .db-hero-main {
-        min-width: 0;
-        flex: 1 1 380px;
-    }
-
-    .db-live {
-        display: inline-flex;
-        align-items: center;
-        gap: .5rem;
-        margin-bottom: .6rem;
-        padding: .3rem .75rem;
-        font-size: .68rem;
-        font-weight: 600;
-        letter-spacing: .08em;
-        text-transform: uppercase;
-        color: #059669;
-        background: #ecfdf5;
-        border: 1px solid #a7f3d0;
-        border-radius: 999px;
-    }
-
-    .db-pulse {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #10b981;
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, .7);
-        animation: db-pulse 1.8s infinite;
-    }
-
-    @keyframes db-pulse {
-        0% {
-            transform: scale(.95);
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, .7);
-        }
-
-        70% {
-            transform: scale(1);
-            box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
-        }
-
-        100% {
-            transform: scale(.95);
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-        }
-    }
-
-    .db-hero-title {
-        margin: 0 0 .4rem;
-        font-size: clamp(1.35rem, 1rem + 1.6vw, 2rem);
-        font-weight: 700;
-        line-height: 1.25;
-        letter-spacing: -.02em;
-        color: var(--db-ink);
-        overflow-wrap: anywhere;
-    }
-
-    .db-hero-sub {
-        margin: 0;
-        max-width: 560px;
-        font-size: .86rem;
-        line-height: 1.65;
-        color: var(--db-muted);
-    }
-
-    .db-hero-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .6rem;
-    }
-
-    /* ---------- Metric cards ---------- */
-    .db-metric {
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: 1.3rem;
-        background: #fff;
-        border: 1px solid var(--db-line);
-        border-radius: var(--db-radius);
-        box-shadow: var(--db-shadow);
-        transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
-    }
-
-    .db-metric:hover {
+    .kpi:hover {
         transform: translateY(-3px);
-        border-color: #cbd5e1;
-        box-shadow: 0 18px 32px -14px rgba(15, 23, 42, .18);
+        box-shadow: 0 12px 30px -10px rgba(255, 107, 53, .22);
     }
+    .k2 { --c: var(--amber); }
+    .k3 { --c: var(--blue); }
+    .k4 { --c: var(--green); }
 
-    .db-metric-top {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: .75rem;
-    }
-
-    .db-metric-label {
-        display: block;
-        font-size: .68rem;
-        font-weight: 600;
-        letter-spacing: .08em;
-        text-transform: uppercase;
-        color: var(--db-muted);
-    }
-
-    .db-metric-value {
-        margin-top: .35rem;
-        font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem);
-        font-weight: 700;
-        line-height: 1.15;
-        letter-spacing: -.02em;
-        color: var(--db-ink);
-        font-variant-numeric: tabular-nums;
-        overflow-wrap: anywhere;
-    }
-
-    .db-metric-ico {
-        flex: 0 0 auto;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 50px;
-        height: 50px;
-        font-size: 1.25rem;
-        border-radius: 15px;
-    }
-
-    .db-metric-chips {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: .45rem;
-        margin-top: .85rem;
-        min-height: 28px;
-    }
-
-    .db-metric-foot {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: .4rem .75rem;
-        margin-top: 1rem;
-        padding-top: .9rem;
-        border-top: 1px solid var(--db-line-soft);
-    }
-
-    .db-link {
-        display: inline-flex;
-        align-items: center;
-        gap: .4rem;
-        font-size: .8rem;
-        font-weight: 600;
-        text-decoration: none;
-        transition: gap .2s ease;
-    }
-
-    .db-link:hover {
-        gap: .6rem;
-    }
-
-    .db-foot-note {
-        font-size: .76rem;
-        color: var(--db-muted);
-        text-decoration: none;
-        white-space: nowrap;
-    }
-
-    a.db-foot-note:hover {
-        color: var(--db-ink);
-    }
-
-    .db-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: .35rem;
-        padding: .28rem .7rem;
-        font-size: .72rem;
-        font-weight: 600;
-        line-height: 1.3;
-        border: 1px solid transparent;
-        border-radius: 999px;
-    }
-
-    .db-chip-purple {
-        color: #7e22ce;
-        background: #f3e8ff;
-        border-color: #e9d5ff;
-    }
-
-    .db-chip-green {
-        color: #15803d;
-        background: #dcfce7;
-        border-color: #bbf7d0;
-    }
-
-    .db-chip-blue {
-        color: #1d4ed8;
-        background: #dbeafe;
-        border-color: #bfdbfe;
-    }
-
-    .db-chip-note {
-        padding: 0;
-        font-weight: 500;
-        color: var(--db-muted);
-    }
-
-    /* ---------- Panels (chart & table cards) ---------- */
-    .db-panel {
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        background: #fff;
-        border: 1px solid var(--db-line);
-        border-radius: var(--db-radius);
-        box-shadow: var(--db-shadow);
-    }
-
-    .db-panel-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: .75rem 1rem;
-        padding: 1.1rem 1.4rem;
-        border-bottom: 1px solid var(--db-line-soft);
-    }
-
-    .db-panel-head-main {
-        min-width: 0;
-        flex: 1 1 220px;
-    }
-
-    .db-panel-title {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: .6rem;
-        margin: 0;
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--db-ink);
-    }
-
-    .db-panel-ico {
-        flex: 0 0 auto;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 34px;
-        height: 34px;
-        font-size: .88rem;
-        border-radius: 10px;
-    }
-
-    .db-panel-sub {
-        margin: .3rem 0 0;
-        font-size: .78rem;
-        line-height: 1.5;
-        color: var(--db-muted);
-    }
-
-    .db-panel-tools {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: .5rem;
-    }
-
-    .db-panel-body {
-        flex: 1;
-        padding: 1.25rem 1.4rem;
-        position: relative;
-    }
-
-    .db-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: .4rem;
-        padding: .3rem .7rem;
-        font-size: .72rem;
-        font-weight: 600;
-        color: var(--db-text);
-        background: var(--db-soft);
-        border: 1px solid var(--db-line);
-        border-radius: 999px;
-        white-space: nowrap;
-    }
-
-    .db-chart-lg {
-        position: relative;
-        width: 100%;
-        height: 290px;
-    }
-
-    .db-chart-sm {
-        position: relative;
-        width: 100%;
-        height: 220px;
-    }
-
-    .db-legend {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: .5rem;
-        margin-top: 1.1rem;
-        padding-top: 1.1rem;
-        border-top: 1px solid var(--db-line-soft);
-    }
-
-    .legend-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: .45rem;
-        padding: .3rem .75rem;
-        font-size: .76rem;
-        font-weight: 600;
-        color: var(--db-text);
-        background: var(--db-soft);
-        border: 1px solid var(--db-line-soft);
-        border-radius: 999px;
-    }
-
-    .legend-badge .text-muted {
-        font-weight: 500;
-        color: var(--db-muted) !important;
-    }
-
-    .legend-color-dot {
-        width: 10px;
-        height: 10px;
+    .ic {
+        width: 30px;
+        height: 30px;
         border-radius: 50%;
-        display: inline-block;
+        display: inline-grid;
+        place-items: center;
+        background: color-mix(in srgb, var(--c) 15%, transparent);
+        color: var(--c);
+        margin-right: 8px;
+        font-size: 13px;
+        flex: none;
     }
-
-    .db-empty {
-        padding: 2.5rem 1rem;
-        text-align: center;
-        color: var(--db-muted);
-    }
-
-    .db-empty>i {
-        display: block;
-        margin-bottom: .75rem;
-        font-size: 2.2rem;
-        opacity: .35;
-    }
-
-    .db-empty p {
-        margin: 0 0 .6rem;
-        font-size: .88rem;
-        font-weight: 500;
-    }
-
-    .db-empty a.db-inline {
-        font-size: .82rem;
+    .kpi .v {
+        font-size: 28px;
         font-weight: 600;
-        color: var(--db-primary);
-        text-decoration: none;
+        letter-spacing: -.01em;
+        line-height: 1.2;
+        margin: 12px 0 4px;
+        color: var(--ink);
     }
+    .good { color: var(--green); font-weight: 600; }
+    .bad  { color: var(--red); font-weight: 600; }
 
-    /* ---------- Tables ---------- */
-    .db-table-wrap {
+    .kpi svg {
         width: 100%;
-        overflow-x: auto;
-    }
-
-    .db-table {
-        width: 100%;
-        margin: 0;
-        border-collapse: separate;
-        border-spacing: 0;
-    }
-
-    .db-table thead th {
-        padding: .8rem 1.1rem;
-        font-size: .68rem;
-        font-weight: 600;
-        letter-spacing: .07em;
-        text-transform: uppercase;
-        color: var(--db-muted);
-        background: var(--db-soft);
-        border-bottom: 1px solid var(--db-line);
-        white-space: nowrap;
-    }
-
-    .db-table tbody td {
-        padding: .9rem 1.1rem;
-        font-size: .85rem;
-        vertical-align: middle;
-        color: var(--db-text);
-        background: #fff;
-        border-bottom: 1px solid var(--db-line-soft);
-        transition: background .15s ease;
-    }
-
-    .db-table tbody tr:last-child td {
-        border-bottom: none;
-    }
-
-    .db-table tbody tr:hover td {
-        background: #fffaf7;
-    }
-
-    .db-table .db-center {
-        text-align: center;
-    }
-
-    .db-table .db-right {
-        text-align: right;
-    }
-
-    .db-idx {
-        font-size: .8rem;
-        font-weight: 600;
-        color: var(--db-faint);
-    }
-
-    .db-name {
-        font-size: .88rem;
-        font-weight: 600;
-        color: var(--db-ink);
-    }
-
-    .db-prod {
-        display: flex;
-        align-items: center;
-        gap: .85rem;
-        min-width: 0;
-    }
-
-    .product-thumb-sm {
-        width: 48px;
-        height: 48px;
-        flex: 0 0 auto;
-        object-fit: cover;
-        background: var(--db-soft);
-        border: 1px solid var(--db-line);
-        border-radius: 12px;
-    }
-
-    .product-thumb-sm-placeholder {
-        width: 48px;
-        height: 48px;
-        flex: 0 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.05rem;
-        color: var(--db-faint);
-        background: var(--db-line-soft);
-        border: 1px solid var(--db-line);
-        border-radius: 12px;
-    }
-
-    .db-prod-info {
-        min-width: 0;
-    }
-
-    .db-prod-link {
+        height: 44px;
+        margin-top: 10px;
         display: block;
-        font-size: .88rem;
+        clip-path: inset(-4px 100% -4px -4px);
+        transition: clip-path 1.2s cubic-bezier(.2, .8, .2, 1) .2s;
+    }
+    .kpi.ready svg {
+        clip-path: inset(-4px -4px);
+    }
+    .spk {
+        fill: none;
+        stroke: var(--c);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* Filled Primary Hero KPI Card */
+    .kpi.on {
+        background: var(--btn);
+        color: #fff;
+        border-color: transparent;
+        box-shadow: 0 12px 28px -10px rgba(255, 107, 53, .65);
+    }
+    .kpi.on .mut,
+    .kpi.on .good,
+    .kpi.on .bad,
+    .kpi.on .v {
+        color: #fff !important;
+        opacity: .96;
+    }
+    .kpi.on .ic {
+        background: rgba(255, 255, 255, .22);
+        color: #fff;
+    }
+    .kpi.on .spk {
+        stroke: #fff;
+    }
+
+    /* Card2 Panels */
+    .card2 {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        box-shadow: var(--sh);
+        padding: 22px 24px;
+        height: 100%;
+        color: var(--ink);
+        transition: box-shadow .25s, border-color .25s;
+    }
+    .h {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    .h b {
+        display: block;
+        font-size: 15px;
         font-weight: 600;
         line-height: 1.4;
-        color: var(--db-ink);
+        color: var(--ink);
+    }
+    .h small {
+        color: var(--mut);
+        font-size: 12px;
+    }
+    .go {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--mut);
+        display: inline-grid;
+        place-items: center;
+        flex: none;
         text-decoration: none;
-        overflow-wrap: anywhere;
-        transition: color .2s ease;
+        transition: .2s;
     }
-
-    .db-prod-link:hover {
-        color: var(--db-primary-dark);
+    .go:hover {
+        background: var(--soft);
+        color: var(--brand);
+        border-color: var(--brand);
     }
-
-    .db-prod-date {
-        display: inline-flex;
-        align-items: center;
-        gap: .35rem;
-        margin-top: .15rem;
-        font-size: .72rem;
-        color: var(--db-faint);
-    }
-
-    .db-cat {
+    .seg {
         display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: .35rem;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 3px;
+        flex: none;
+    }
+    .seg a, .seg button {
+        border: 0;
+        background: none;
+        padding: 6px 12px;
+        border-radius: 9px;
+        color: var(--mut);
+        font-size: 12px;
+        font-weight: 500;
+        text-decoration: none;
+        transition: .2s;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    .seg a.on, .seg button.on {
+        background: var(--card);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
     }
 
-    .db-sub {
-        font-size: .74rem;
-        color: var(--db-muted);
-    }
-
-    .db-sub i {
-        margin-right: .35rem;
-    }
-
-    .db-formats {
+    /* Bar Chart (FilterBook Plot) */
+    .dl {
         display: flex;
         flex-wrap: wrap;
+        gap: 14px;
+        font-size: 12px;
+        margin-top: 4px;
         align-items: center;
-        gap: .3rem;
     }
-
-    .format-pill {
-        display: inline-flex;
-        align-items: center;
-        padding: .22rem .55rem;
-        font-size: .7rem;
-        font-weight: 700;
-        letter-spacing: .02em;
-        border-radius: 7px;
+    .dl i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        margin-right: 6px;
     }
-
-    .format-pill-ai {
-        background: #fff1f2;
-        color: #e11d48;
-        border: 1px solid #fecdd3;
+    .plot {
+        position: relative;
+        height: 220px;
+        margin: 22px 0 0 42px;
+        border-bottom: 1px solid var(--line);
     }
-
-    .format-pill-cdr {
-        background: #f0fdf4;
-        color: #16a34a;
-        border: 1px solid #bbf7d0;
+    .gl {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 0;
+        border-top: 1px solid var(--line);
     }
-
-    .format-pill-dxf {
-        background: #eff6ff;
-        color: #2563eb;
-        border: 1px solid #bfdbfe;
-    }
-
-    .format-pill-eps {
-        background: #faf5ff;
-        color: #9333ea;
-        border: 1px solid #e9d5ff;
-    }
-
-    .format-pill-pdf {
-        background: #fef2f2;
-        color: #dc2626;
-        border: 1px solid #fecaca;
-    }
-
-    .format-pill-svg {
-        background: #fffbeb;
-        color: #d97706;
-        border: 1px solid #fde68a;
-    }
-
-    .format-pill-default {
-        background: var(--db-soft);
-        color: #475569;
-        border: 1px solid var(--db-line);
-    }
-
-    .db-fcount {
-        font-size: .72rem;
-        font-weight: 500;
-        color: var(--db-faint);
-    }
-
-    .db-none {
-        font-size: .8rem;
-        font-style: italic;
-        color: var(--db-faint);
-    }
-
-    .db-page .badge-status-active,
-    .db-page .badge-status-inactive {
-        display: inline-flex;
-        align-items: center;
-        gap: .45rem;
-        padding: .36rem .8rem;
-        font-size: .74rem;
-        font-weight: 600;
-        line-height: 1.2;
-        border: 1px solid transparent;
-        border-radius: 999px;
+    .gl span {
+        position: absolute;
+        right: calc(100% + 10px);
+        top: -9px;
+        font-size: 11px;
+        color: var(--mut);
         white-space: nowrap;
     }
-
-    .db-page .badge-status-active {
-        color: #059669;
-        background: #ecfdf5;
-        border-color: #a7f3d0;
+    .bars {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: space-around;
+        align-items: flex-end;
+        padding: 0 8px;
     }
-
-    .db-page .badge-status-inactive {
-        color: #dc2626;
-        background: #fef2f2;
-        border-color: #fecaca;
-    }
-
-    .db-page .badge-status-active .status-dot,
-    .db-page .badge-status-inactive .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: currentColor;
-        box-shadow: 0 0 0 3px rgba(255, 255, 255, .7);
-    }
-
-    .db-page .badge-status-active .status-dot {
-        background: #10b981;
-    }
-
-    .db-page .badge-status-inactive .status-dot {
-        background: #ef4444;
-    }
-
-    .db-acts {
-        display: inline-flex;
-        align-items: center;
-        gap: .45rem;
-    }
-
-    .btn-action {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: .4rem;
+    .cl {
         width: 36px;
-        height: 36px;
-        padding: 0;
-        font-size: .85rem;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        position: relative;
+    }
+    .cl .b {
+        width: 100%;
+        background: var(--cyan);
+        border-radius: 7px 7px 0 0;
+        animation: colGrow .9s cubic-bezier(.34, 1.25, .64, 1) both;
+        animation-delay: calc(var(--col-idx, 0) * 90ms + .2s);
+        transform-origin: bottom center;
+    }
+    .cl .s {
+        width: 100%;
+        background: linear-gradient(180deg, #ff6b35, #e85a2a);
+        animation: colGrow .9s cubic-bezier(.34, 1.25, .64, 1) both;
+        animation-delay: calc(var(--col-idx, 0) * 90ms + .2s);
+        transform-origin: bottom center;
+    }
+    @keyframes colGrow {
+        from { transform: scaleY(0); opacity: .2; }
+        to   { transform: scaleY(1); opacity: 1; }
+    }
+    .cl:hover .s, .cl:hover .b {
+        filter: brightness(1.08);
+    }
+    .cl em {
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        font-style: normal;
+        font-size: 11px;
+        color: var(--mut);
+        margin-top: 8px;
+        white-space: nowrap;
+        max-width: 72px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .tip {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        transform: translate(-50%, -6px);
+        background: var(--ink);
+        color: var(--card);
+        font-size: 11px;
         font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 7px;
+        opacity: 0;
+        pointer-events: none;
+        transition: .2s;
+        white-space: nowrap;
+        z-index: 3;
+    }
+    .cl:hover .tip {
+        opacity: 1;
+        transform: translate(-50%, -12px);
+    }
+
+    /* Donut + Progress Rows */
+    .dn {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 18px;
+    }
+    .ring {
+        position: relative;
+        width: 128px;
+        height: 128px;
+        flex: none;
+    }
+    .ring svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+    .ring circle {
+        fill: none;
+        stroke-width: 15;
+    }
+    .ring .tk {
+        stroke: var(--soft);
+    }
+    .ctr {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        line-height: 1.15;
+    }
+    .ctr b {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--ink);
+    }
+    .ctr small {
+        color: var(--mut);
+        font-size: 11px;
+    }
+    .lg2 div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 12.5px;
+    }
+    .lg2 i {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        flex: none;
+    }
+    .lg2 b {
+        margin-left: auto;
+        font-weight: 600;
+        padding-left: 10px;
+    }
+    .cat {
+        display: grid;
+        grid-template-columns: 90px 1fr 40px;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+        font-size: 12.5px;
+    }
+    .cat span:last-child {
+        text-align: right;
+        font-weight: 600;
+    }
+    .trk {
+        height: 8px;
+        border-radius: 8px;
+        background: var(--soft);
+        overflow: hidden;
+    }
+    .trk i {
+        display: block;
+        height: 100%;
+        width: 0;
+        border-radius: 8px;
+        transition: width 1s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    /* Quick Action Tiles (.qb) */
+    .qb-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .qb {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 13px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--soft);
         text-decoration: none;
-        border: 1px solid var(--db-line);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ink);
+        transition: all .18s ease;
+    }
+    .qb-ico {
+        width: 34px;
+        height: 34px;
         border-radius: 10px;
-        cursor: pointer;
-        transition: all .2s ease;
+        background: var(--tint);
+        color: var(--brand);
+        display: grid;
+        place-items: center;
+        font-size: 14px;
+        flex: none;
+        transition: all .18s ease;
     }
-
-    .btn-action-view {
-        color: #2563eb;
-        background: #eff6ff;
-        border-color: #bfdbfe;
+    .qb:hover {
+        border-color: var(--brand);
+        background: var(--tint);
+        color: var(--brand);
+        transform: translateY(-1px);
     }
-
-    .btn-action-view:hover {
+    .qb:hover .qb-ico {
+        background: var(--brand);
         color: #fff;
-        background: #2563eb;
-        border-color: #2563eb;
     }
 
-    .btn-action-edit {
-        color: var(--db-primary-dark);
-        background: var(--db-primary-light);
-        border-color: var(--db-peach-line);
-    }
-
-    .btn-action-edit:hover {
-        color: #fff;
-        background: var(--db-primary);
-        border-color: var(--db-primary);
-    }
-
-    .db-act-text {
-        display: none;
-    }
-
-    /* ---------- Tablet & mobile ---------- */
-    @media (max-width: 991.98px) {
-
-        .db-table thead th,
-        .db-table tbody td {
-            padding-left: .8rem;
-            padding-right: .8rem;
-        }
-
-        .db-chart-lg {
-            height: 260px;
-        }
-    }
-
-    @media (max-width: 767.98px) {
-        .db-hero {
-            margin-bottom: 1.1rem;
-            border-radius: 18px;
-        }
-
-        .db-hero-actions {
-            width: 100%;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-        }
-
-        .db-hero-actions .db-btn {
-            width: 100%;
-        }
-
-        .db-metric {
-            padding: 1.1rem;
-        }
-
-        .db-metric-ico {
-            width: 46px;
-            height: 46px;
-            font-size: 1.1rem;
-            border-radius: 14px;
-        }
-
-        .db-panel-head {
-            padding: 1rem;
-        }
-
-        .db-panel-body {
-            padding: 1rem;
-        }
-
-        .db-panel-tools {
-            width: 100%;
-        }
-
-        .db-panel-tools .db-btn {
-            flex: 1 1 auto;
-        }
-
-        .db-chart-lg {
-            height: 240px;
-        }
-
-        .db-chart-sm {
-            height: 200px;
-        }
-
-        /* table → cards */
-        .db-table-wrap {
-            overflow: visible;
-        }
-
-        .db-table,
-        .db-table tbody {
-            display: block;
-        }
-
-        .db-table thead {
-            display: none;
-        }
-
-        .db-table tbody {
-            display: grid;
-            gap: .75rem;
-            padding: .75rem;
-            background: var(--db-soft);
-        }
-
-        .db-table tbody tr {
-            display: block;
-            padding: .3rem 1rem .6rem;
-            background: #fff;
-            border: 1px solid var(--db-line);
-            border-radius: 16px;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
-        }
-
-        .db-table tbody tr:hover td {
-            background: transparent;
-        }
-
-        .db-table tbody td {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-            padding: .65rem 0;
-            text-align: right;
-            border-bottom: 1px dashed var(--db-line);
-        }
-
-        .db-table tbody tr:last-child td {
-            border-bottom: 1px dashed var(--db-line);
-        }
-
-        .db-table tbody td[data-label]::before {
-            content: attr(data-label);
-            flex: 0 0 auto;
-            font-size: .66rem;
-            font-weight: 600;
-            letter-spacing: .07em;
-            text-transform: uppercase;
-            color: var(--db-faint);
-            text-align: left;
-        }
-
-        .db-table tbody td.db-td-index {
-            display: none;
-        }
-
-        .db-table tbody td.db-td-main {
-            display: block;
-            padding-top: .85rem;
-            text-align: left;
-            border-bottom: 1px solid var(--db-line-soft);
-        }
-
-        .db-table tbody td.db-td-actions {
-            display: block;
-            border-bottom: none;
-            padding: .75rem 0 .2rem;
-        }
-
-        .db-table tbody tr:last-child td.db-td-actions {
-            border-bottom: none;
-        }
-
-        .db-table .db-acts {
-            width: 100%;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-        }
-
-        .db-table .btn-action {
-            width: 100%;
-            height: 40px;
-        }
-
-        .db-act-text {
-            display: inline;
-        }
-
-        .db-table .db-cat {
-            align-items: flex-end;
-        }
-
-        .db-table .db-formats {
-            justify-content: flex-end;
-        }
-
-        .db-table tbody td.db-td-empty {
-            display: block;
-            text-align: center;
-            border-bottom: none;
-        }
-
-        .db-table tbody tr:has(.db-td-empty) {
-            padding: 0;
-        }
-    }
-
-    @media (max-width: 575.98px) {
-        .db-hero-actions {
-            grid-template-columns: 1fr;
-        }
+    @media (max-width: 575px) {
+        .hello .d-flex { width: 100%; }
+        .hello .d-flex > * { flex: 1; justify-content: center; }
+        .cl { width: 22px; }
+        .card2 { padding: 16px; border-radius: 18px; }
     }
 </style>
 
-<div class="db-page">
+<!-- ========== Greeting Header (FilterBook Style) ========== -->
+<div class="ax-wrap">
+<div class="hello">
+    <div>
+        <div class="sm mut">
+            <i class="fa-regular fa-calendar me-1"></i>
+            <span><?= date('l, j F Y') ?></span>
+        </div>
+        <h1>
+            <?= (date('H') < 12 ? 'Good morning' : (date('H') < 17 ? 'Good afternoon' : 'Good evening')) ?>, <?= html_escape($adminFirstName) ?>
+        </h1>
+        <p>
+            <b><?= number_format($active_products) ?> active products</b> in catalog,
+            <b><?= number_format($total_users) ?> registered users</b>, and
+            <b><?= number_format($pc_complete_conversions) ?> PhotoCAD conversions</b> completed.
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="<?= base_url('photocad/conversions') ?>" class="chip">
+            <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--brand);"></i>
+            <span>PhotoCAD History</span>
+        </a>
+        <a href="<?= base_url('product/add') ?>" class="btn-p">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add Product</span>
+        </a>
+    </div>
+</div>
 
-    <!-- Hero / Welcome Header -->
-    <div class="db-hero">
-        <div class="db-hero-inner">
-            <div class="db-hero-main">
-                <span class="db-live"><span class="db-pulse"></span>Live Admin Control Center</span>
-                <h2 class="db-hero-title">
-                    Welcome back, <?= html_escape($this->session->userdata('admin_name')) ?>!
-                </h2>
-                <p class="db-hero-sub">
-                    Real-time overview of your digital vector catalog, design formats, and taxonomy performance.
-                </p>
+<!-- ========== Row 1: 4 Sparkline KPI Cards ========== -->
+<div class="row g-3 mb-3" id="kpis">
+    <!-- 1. Total Products (Highlighted Primary Gradient Card) -->
+    <div class="col-6 col-xl-3">
+        <div class="kpi k1 on">
+            <div class="d-flex align-items-center">
+                <span class="ic"><i class="fa-solid fa-box-open"></i></span>
+                <span class="sm mut">Total products</span>
             </div>
-            <div class="db-hero-actions">
-                <a href="<?= base_url('product/add') ?>" class="db-btn db-btn-primary">
-                    <i class="fa-solid fa-plus"></i> Add Product
-                </a>
-                <a href="<?= base_url('category?action=add') ?>" class="db-btn db-btn-outline">
-                    <i class="fa-solid fa-shapes"></i> Add Category
-                </a>
-                <a href="<?= base_url('file_type') ?>" class="db-btn db-btn-light">
-                    <i class="fa-solid fa-file-code"></i> File Formats
-                </a>
+            <div class="v">
+                <span data-to="<?= $total_products ?>" data-fmt="in"><?= number_format($total_products) ?></span>
             </div>
+            <div class="xs">
+                <span class="good"><i class="fa-solid fa-circle-check me-1"></i><?= $active_products ?> active</span>
+                <span class="mut ms-1">· <?= $inactive_products ?> inactive</span>
+            </div>
+            <svg viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true">
+                <path class="spk" vector-effect="non-scaling-stroke" d="M0,32 L22,28 L44,30 L66,24 L88,26 L110,18 L133,20 L155,14 L177,12 L200,8" />
+            </svg>
         </div>
     </div>
 
-    <!-- Top Metrics Row -->
-    <div class="row g-3 mb-4">
-        <!-- 1. Total Products Metric -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="db-metric">
+    <!-- 2. Registered Users -->
+    <div class="col-6 col-xl-3">
+        <div class="kpi k2">
+            <div class="d-flex align-items-center">
+                <span class="ic"><i class="fa-solid fa-users"></i></span>
+                <span class="sm mut">Registered users</span>
+            </div>
+            <div class="v">
+                <span data-to="<?= $total_users ?>" data-fmt="in"><?= number_format($total_users) ?></span>
+            </div>
+            <div class="xs">
+                <span class="good"><i class="fa-solid fa-user-check me-1"></i><?= $active_users ?> active</span>
+                <span class="mut ms-1">· <?= number_format($pc_credits_left) ?> credits</span>
+            </div>
+            <svg viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true">
+                <path class="spk" vector-effect="non-scaling-stroke" d="M0,30 L25,26 L50,28 L75,20 L100,22 L125,15 L150,17 L175,10 L200,7" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- 3. PhotoCAD Conversions -->
+    <div class="col-6 col-xl-3">
+        <div class="kpi k3">
+            <div class="d-flex align-items-center">
+                <span class="ic"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                <span class="sm mut">PhotoCAD jobs</span>
+            </div>
+            <div class="v">
+                <span data-to="<?= $pc_total_conversions ?>" data-fmt="in"><?= number_format($pc_total_conversions) ?></span>
+            </div>
+            <div class="xs">
+                <span class="good"><i class="fa-solid fa-check me-1"></i><?= $pc_complete_conversions ?> complete</span>
+                <span class="mut ms-1">· <?= $pc_failed_conversions ?> failed</span>
+            </div>
+            <svg viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true">
+                <path class="spk" vector-effect="non-scaling-stroke" d="M0,34 L22,30 L44,32 L66,22 L88,24 L110,16 L133,18 L155,10 L177,8 L200,4" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- 4. Digital Files & Storage -->
+    <div class="col-6 col-xl-3">
+        <div class="kpi k4">
+            <div class="d-flex align-items-center">
+                <span class="ic"><i class="fa-solid fa-hard-drive"></i></span>
+                <span class="sm mut">Digital files</span>
+            </div>
+            <div class="v">
+                <span data-to="<?= $total_files ?>" data-fmt="in"><?= number_format($total_files) ?></span>
+            </div>
+            <div class="xs">
+                <span class="good"><i class="fa-solid fa-database me-1"></i><?= html_escape($total_storage) ?></span>
+                <span class="mut ms-1">· <?= $total_file_types ?> formats</span>
+            </div>
+            <svg viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true">
+                <path class="spk" vector-effect="non-scaling-stroke" d="M0,28 L22,26 L44,22 L66,25 L88,18 L110,19 L133,14 L155,12 L177,10 L200,6" />
+            </svg>
+        </div>
+    </div>
+</div>
+
+<!-- ========== Row 2: Category Density Chart + PhotoCAD Breakdown Donut ========== -->
+<div class="row g-3 mb-3">
+    <!-- Category Density Bar Chart (FilterBook Style) -->
+    <div class="col-xl-8">
+        <div class="card2">
+            <div class="h">
                 <div>
-                    <div class="db-metric-top">
-                        <div>
-                            <span class="db-metric-label">Catalog Portfolio</span>
-                            <div class="db-metric-value"><?= number_format($total_products) ?></div>
+                    <b>Category &amp; catalog density</b>
+                    <small>Products distributed across top categories</small>
+                </div>
+                <div class="seg">
+                    <span class="on" style="background: var(--card); color: var(--ink); font-weight: 600; padding: 6px 12px; border-radius: 9px; font-size: 12px;">Top <?= count($cat_labels) ?></span>
+                    <a href="<?= base_url('category') ?>">All Categories</a>
+                </div>
+            </div>
+
+            <div class="dl">
+                <span><i style="background:var(--brand)"></i>Products</span>
+                <span><i style="background:var(--cyan)"></i>Capacity cap</span>
+                <span class="mut ms-auto">Categories: <b><?= $total_categories ?></b> · Subcategories: <b><?= $total_subcategories ?></b></span>
+            </div>
+
+            <?php if (!empty($cat_labels)): ?>
+                <div class="plot">
+                    <?php
+                    $ticks = [0, (int) round($maxCatCount * 0.33), (int) round($maxCatCount * 0.66), $maxCatCount];
+                    foreach ($ticks as $i => $t):
+                        $bottomPct = ($i / (count($ticks) - 1)) * 100;
+                    ?>
+                        <div class="gl" style="bottom: <?= $bottomPct ?>%;">
+                            <span><?= $t ?></span>
                         </div>
-                        <div class="db-metric-ico" style="background: var(--db-primary-light); color: var(--db-primary);">
-                            <i class="fa-solid fa-box-open"></i>
-                        </div>
+                    <?php endforeach; ?>
+
+                    <div class="bars">
+                        <?php foreach ($cat_labels as $idx => $label):
+                            $cnt = (int) ($cat_counts[$idx] ?? 0);
+                            $sPct = $maxCatCount > 0 ? min(86, max(10, round(($cnt / $maxCatCount) * 82))) : 12;
+                            $bPct = min(14, max(6, round($sPct * 0.16)));
+                        ?>
+                            <div class="cl" style="--col-idx: <?= $idx ?>;">
+                                <span class="tip"><?= html_escape($label) ?>: <?= $cnt ?></span>
+                                <div class="b" style="height: <?= $bPct ?>%;"></div>
+                                <div class="s" style="height: <?= $sPct ?>%;"></div>
+                                <em title="<?= html_escape($label) ?>"><?= html_escape($label) ?></em>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
-                    <div class="db-metric-chips">
-                        <span class="badge-status-active">
-                            <span class="status-dot"></span> <?= $active_products ?> Active
-                        </span>
-                        <?php if ($inactive_products > 0): ?>
-                            <span class="badge-status-inactive">
-                                <span class="status-dot"></span> <?= $inactive_products ?> Inactive
+                </div>
+                <div style="height: 28px;"></div>
+            <?php else: ?>
+                <div class="text-center py-5 text-muted">
+                    <i class="fa-solid fa-chart-column fs-2 d-block mb-2 opacity-50"></i>
+                    <div class="fw-semibold">No category metrics yet</div>
+                    <small>Add categories and products to populate this chart.</small>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- PhotoCAD Donut + Top Formats Share -->
+    <div class="col-xl-4">
+        <div class="card2">
+            <div class="h">
+                <div>
+                    <b>PhotoCAD &amp; formats</b>
+                    <small>Conversion status &amp; file share</small>
+                </div>
+                <a href="<?= base_url('photocad/conversions') ?>" class="go" aria-label="Open PhotoCAD conversions">
+                    <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 12px;"></i>
+                </a>
+            </div>
+
+            <div class="dn">
+                <div class="ring">
+                    <svg viewBox="0 0 132 132" aria-hidden="true">
+                        <circle class="tk" cx="66" cy="66" r="<?= $R ?>" />
+                        <circle cx="66" cy="66" r="<?= $R ?>" style="stroke:var(--green);"
+                                stroke-dasharray="<?= round($doneLen, 1) ?> <?= round($C, 1) ?>"
+                                stroke-dashoffset="0" />
+                        <circle cx="66" cy="66" r="<?= $R ?>" style="stroke:var(--amber);"
+                                stroke-dasharray="<?= round($procLen, 1) ?> <?= round($C, 1) ?>"
+                                stroke-dashoffset="-<?= round($doneLen, 1) ?>" />
+                        <circle cx="66" cy="66" r="<?= $R ?>" style="stroke:var(--red);"
+                                stroke-dasharray="<?= round($failLen, 1) ?> <?= round($C, 1) ?>"
+                                stroke-dashoffset="-<?= round($doneLen + $procLen, 1) ?>" />
+                    </svg>
+                    <div class="ctr">
+                        <b><?= $pc_total_conversions ?></b>
+                        <small>total</small>
+                    </div>
+                </div>
+                <div class="lg2 flex-grow-1">
+                    <div>
+                        <i style="background:var(--green)"></i>Complete
+                        <b><?= $pc_complete_conversions ?></b>
+                    </div>
+                    <div>
+                        <i style="background:var(--amber)"></i>Processing
+                        <b><?= $pc_processing_conversions ?></b>
+                    </div>
+                    <div>
+                        <i style="background:var(--red)"></i>Failed
+                        <b><?= $pc_failed_conversions ?></b>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sm mut mb-2">Top file formats uploaded</div>
+            <?php if (!empty($top_formats)): ?>
+                <?php foreach (array_slice($top_formats, 0, 5) as $fmt):
+                    $pct = $maxFmtCount > 0 ? round(((int) $fmt->file_count / $maxFmtCount) * 100) : 0;
+                    $extName = '.' . strtoupper(ltrim((string) $fmt->extension, '.'));
+                ?>
+                    <div class="cat">
+                        <span class="text-truncate fw-semibold"><?= html_escape($extName) ?></span>
+                        <div class="trk">
+                            <i data-w="<?= $pct ?>" style="background:var(--brand); width:<?= $pct ?>%;"></i>
+                        </div>
+                        <span><?= (int) $fmt->file_count ?></span>
+                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <div class="text-muted small">No file formats attached yet.</div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+
+<!-- ========== Row 3: Recent Products + PhotoCAD Master & Quick Actions ========== -->
+<div class="row g-3 mb-3">
+    <!-- Recent Products -->
+    <div class="col-xl-8">
+        <div class="ax-panel mb-0 h-100">
+            <div class="ax-panel-head">
+                <div class="ax-panel-head-left">
+                    <div class="ax-panel-ico"><i class="fa-solid fa-box-open"></i></div>
+                    <div>
+                        <h3>Recently Added Products</h3>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="<?= base_url('product') ?>" class="ax-btn sm">View All</a>
+                    <a href="<?= base_url('product/add') ?>" class="ax-btn sm primary"><i class="fa-solid fa-plus"></i> Add</a>
+                </div>
+            </div>
+
+            <?php if (!empty($recent_products)): ?>
+                <div class="ax-cols" style="grid-template-columns: 2fr 1.2fr 1.2fr 100px 90px;">
+                    <div>Product</div>
+                    <div>Category</div>
+                    <div>Formats</div>
+                    <div>Status</div>
+                    <div class="text-end">Actions</div>
+                </div>
+                <?php foreach ($recent_products as $idx => $prod): ?>
+                    <div class="ax-row" style="grid-template-columns: 2fr 1.2fr 1.2fr 100px 90px;">
+                        <div class="ax-who">
+                            <?php if (!empty($prod->image) && file_exists(FCPATH . $prod->image)): ?>
+                                <img src="<?= base_url($prod->image) ?>" alt="<?= html_escape($prod->name) ?>" class="ax-thumb">
+                            <?php else: ?>
+                                <div class="ax-thumb-ph"><i class="fa-solid fa-cube"></i></div>
+                            <?php endif; ?>
+                            <div class="ax-who-txt">
+                                <a href="<?= base_url('product/detail/' . $prod->id) ?>" class="ax-who-name"><?= html_escape($prod->name) ?></a>
+                                <span class="ax-who-sub"><?= date('d M Y', strtotime($prod->created_at)) ?></span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="ax-num-pill">
+                                <i class="fa-regular fa-folder" style="color: var(--brand);"></i>
+                                <?= html_escape($prod->category_name ?? 'Uncategorized') ?>
                             </span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-1">
+                            <?php if (!empty($prod->files)): ?>
+                                <?php foreach (array_slice($prod->files, 0, 3) as $f): ?>
+                                    <span class="ax-ext-pill">.<?= strtoupper(ltrim((string) $f->extension, '.')) ?></span>
+                                <?php endforeach; ?>
+                                <?php if (count($prod->files) > 3): ?>
+                                    <span class="xs mut align-self-center">+<?= count($prod->files) - 3 ?></span>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <span class="xs mut fst-italic">No files</span>
+                            <?php endif; ?>
+                        </div>
+
+                        <div>
+                            <span class="ax-status <?= ((int) $prod->status === 1) ? 'active' : 'inactive' ?>">
+                                <span class="ax-status-dot"></span><?= ((int) $prod->status === 1) ? 'Active' : 'Inactive' ?>
+                            </span>
+                        </div>
+
+                        <div class="ax-acts">
+                            <a href="<?= base_url('product/detail/' . $prod->id) ?>" class="ax-act-btn view" title="View">
+                                <i class="fa-regular fa-eye"></i>
+                            </a>
+                            <a href="<?= base_url('product/edit/' . $prod->id) ?>" class="ax-act-btn" title="Edit">
+                                <i class="fa-regular fa-pen-to-square"></i>
+                            </a>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <div class="ax-empty">
+                    <div class="ax-empty-ico"><i class="fa-solid fa-box-open"></i></div>
+                    <h4>No products yet</h4>
+                    <p>Start building your catalog by adding your first product.</p>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- PhotoCAD Master Account & Quick Actions -->
+    <div class="col-xl-4">
+        <div class="card2 d-flex flex-column gap-3">
+            <div class="h mb-0">
+                <div>
+                    <b>PhotoCAD Master &amp; Credits</b>
+                    <small>API balance &amp; quick shortcuts</small>
+                </div>
+                <button type="button" id="pcRefreshBtn" class="go" title="Refresh live balance">
+                    <i class="fa-solid fa-rotate" style="font-size: 12px;"></i>
+                </button>
+            </div>
+
+            <div class="p-3 rounded-4" style="background: var(--tint); border: 1px solid rgba(255, 107, 53, .22);">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="xs fw-semibold text-uppercase" style="color: var(--brand-lo); letter-spacing: .06em;">API Master Balance</span>
+                    <span class="xs font-monospace mut" id="pcLiveKeyPrefix"><?= $pcKeyPrefix ?></span>
+                </div>
+                <div class="d-flex align-items-baseline gap-2 mb-2">
+                    <span class="fs-2 fw-bold" id="pcLiveLeft" style="color: var(--ink);"><?= $photocad_account === null ? '…' : ($pcOk ? number_format($pcCreditsLeft) : '—') ?></span>
+                    <span class="xs mut">credits available</span>
+                </div>
+                <div class="d-flex flex-wrap gap-1" id="pcLiveChips">
+                    <?php if ($photocad_account === null): ?>
+                        <span class="ax-num-pill"><i class="fa-solid fa-spinner fa-spin me-1"></i>Loading live balance...</span>
+                    <?php elseif ($pcOk): ?>
+                        <span class="ax-num-pill">Plan: <?= html_escape($pcPlanName) ?></span>
+                        <span class="ax-num-pill">Used: <?= number_format($pcCeilUsed) ?><?= $pcCeilLimit !== null ? '/' . (int) $pcCeilLimit : '' ?></span>
+                        <?php if ($pcFreeGrant > 0): ?>
+                            <span class="ax-num-pill">Free: <?= $pcFreeRem ?>/<?= $pcFreeGrant ?></span>
                         <?php endif; ?>
-                    </div>
-                </div>
-                <div class="db-metric-foot">
-                    <a href="<?= base_url('product') ?>" class="db-link" style="color: var(--db-primary);">
-                        Manage Products <i class="fa-solid fa-arrow-right"></i>
-                    </a>
-                    <span class="db-foot-note"><?= $total_products > 0 ? round(($active_products / $total_products) * 100) : 0 ?>% Live</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- 2. Digital Formats Metric -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="db-metric">
-                <div>
-                    <div class="db-metric-top">
-                        <div>
-                            <span class="db-metric-label">Digital Formats</span>
-                            <div class="db-metric-value"><?= number_format($total_file_types) ?></div>
-                        </div>
-                        <div class="db-metric-ico" style="background: #faf5ff; color: #8b5cf6;">
-                            <i class="fa-solid fa-file-code"></i>
-                        </div>
-                    </div>
-                    <div class="db-metric-chips">
-                        <span class="db-chip db-chip-purple">
-                            <i class="fa-solid fa-paperclip"></i> <?= number_format($total_files) ?> Attached Files
-                        </span>
-                    </div>
-                </div>
-                <div class="db-metric-foot">
-                    <a href="<?= base_url('file_type') ?>" class="db-link" style="color: #8b5cf6;">
-                        Manage File Types <i class="fa-solid fa-arrow-right"></i>
-                    </a>
-                    <span class="db-foot-note"><?= $active_file_types ?> Active</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. Categories & Subcategories Metric -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="db-metric">
-                <div>
-                    <div class="db-metric-top">
-                        <div>
-                            <span class="db-metric-label">Taxonomy Tree</span>
-                            <div class="db-metric-value"><?= number_format($total_categories) ?></div>
-                        </div>
-                        <div class="db-metric-ico" style="background: #ecfdf5; color: #10b981;">
-                            <i class="fa-solid fa-shapes"></i>
-                        </div>
-                    </div>
-                    <div class="db-metric-chips">
-                        <span class="db-chip db-chip-green">
-                            <?= $total_subcategories ?> Subcategories
-                        </span>
-                        <span class="db-chip db-chip-note"><?= $active_categories ?> Active</span>
-                    </div>
-                </div>
-                <div class="db-metric-foot">
-                    <a href="<?= base_url('category') ?>" class="db-link" style="color: #059669;">
-                        Explore Taxonomy <i class="fa-solid fa-arrow-right"></i>
-                    </a>
-                    <a href="<?= base_url('sub_category') ?>" class="db-foot-note">
-                        Subcats <i class="fa-solid fa-angle-right ms-1"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- 4. Digital Storage Payload Metric -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="db-metric">
-                <div>
-                    <div class="db-metric-top">
-                        <div>
-                            <span class="db-metric-label">Digital Storage</span>
-                            <div class="db-metric-value"><?= $total_storage_formatted ?></div>
-                        </div>
-                        <div class="db-metric-ico" style="background: #eff6ff; color: #3b82f6;">
-                            <i class="fa-solid fa-hard-drive"></i>
-                        </div>
-                    </div>
-                    <div class="db-metric-chips">
-                        <span class="db-chip db-chip-blue">
-                            <i class="fa-solid fa-cloud-arrow-up"></i> <?= number_format($total_files) ?> Assets Uploaded
-                        </span>
-                    </div>
-                </div>
-                <div class="db-metric-foot">
-                    <a href="<?= base_url('product') ?>" class="db-link" style="color: #2563eb;">
-                        View Catalog Assets <i class="fa-solid fa-arrow-right"></i>
-                    </a>
-                    <span class="db-foot-note">CAD &amp; Vector</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Interactive Charts Section -->
-    <div class="row g-4 mb-4">
-        <!-- Chart 1: Products per Category Distribution -->
-        <div class="col-12 col-lg-7">
-            <div class="db-panel">
-                <div class="db-panel-head">
-                    <div class="db-panel-head-main">
-                        <h5 class="db-panel-title">
-                            <span class="db-panel-ico" style="background: var(--db-primary-light); color: var(--db-primary-dark);"><i class="fa-solid fa-chart-column"></i></span>
-                            Category Density
-                        </h5>
-                        <p class="db-panel-sub">Number of active products organized by category</p>
-                    </div>
-                    <div class="db-panel-tools">
-                        <span class="db-tag">Top <?= count($cat_labels) ?> Categories</span>
-                        <a href="<?= base_url('category') ?>" class="db-btn db-btn-light db-btn-sm">View All</a>
-                    </div>
-                </div>
-                <div class="db-panel-body">
-                    <?php if (!empty($cat_labels)): ?>
-                        <div class="db-chart-lg">
-                            <canvas id="categoryChart"></canvas>
-                        </div>
                     <?php else: ?>
-                        <div class="db-empty">
-                            <i class="fa-solid fa-chart-bar"></i>
-                            <p>No category data recorded yet.</p>
-                        </div>
+                        <span class="ax-status failed"><span class="ax-status-dot"></span><?= html_escape($photocad_account['error_message'] ?? 'API unreachable') ?></span>
                     <?php endif; ?>
                 </div>
             </div>
-        </div>
 
-        <!-- Chart 2: Digital File Formats Distribution -->
-        <div class="col-12 col-lg-5">
-            <div class="db-panel">
-                <div class="db-panel-head">
-                    <div class="db-panel-head-main">
-                        <h5 class="db-panel-title">
-                            <span class="db-panel-ico" style="background: #f3e8ff; color: #8b5cf6;"><i class="fa-solid fa-chart-pie"></i></span>
-                            Digital Formats Share
-                        </h5>
-                        <p class="db-panel-sub">Breakdown of uploaded files by format</p>
-                    </div>
-                    <span class="db-tag"><?= $total_files ?> Total Files</span>
+            <div class="px-1">
+                <div class="ax-info-row">
+                    <span class="ax-info-label"><i class="fa-solid fa-coins" style="color: var(--brand);"></i> User Credits Left</span>
+                    <span class="ax-info-val"><?= number_format($pc_credits_left) ?></span>
                 </div>
-                <div class="db-panel-body">
-                    <?php if (!empty($format_counts) && array_sum($format_counts) > 0): ?>
-                        <div class="db-chart-sm">
-                            <canvas id="formatChart"></canvas>
-                        </div>
-
-                        <!-- Formats Mini Badges Legend -->
-                        <div class="db-legend">
-                            <?php
-                            $palette = ['#ff6b35', '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#06b6d4', '#ec4899', '#64748b'];
-                            foreach ($top_formats as $idx => $fmt):
-                                $clr = $palette[$idx % count($palette)];
-                            ?>
-                                <div class="legend-badge">
-                                    <span class="legend-color-dot" style="background-color: <?= $clr ?>;"></span>
-                                    <span><?= strtoupper(ltrim($fmt->extension, '.')) ?></span>
-                                    <span class="text-muted">(<?= $fmt->file_count ?>)</span>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php else: ?>
-                        <div class="db-empty">
-                            <i class="fa-solid fa-chart-pie"></i>
-                            <p>No digital files uploaded to products yet.</p>
-                            <a href="<?= base_url('product') ?>" class="db-inline">Attach files in Product Management</a>
-                        </div>
-                    <?php endif; ?>
+                <div class="ax-info-row">
+                    <span class="ax-info-label"><i class="fa-solid fa-arrow-trend-up" style="color: var(--green);"></i> Total Allocated</span>
+                    <span class="ax-info-val"><?= number_format($pc_credits_allocated) ?></span>
+                </div>
+                <div class="ax-info-row">
+                    <span class="ax-info-label"><i class="fa-solid fa-receipt" style="color: var(--amber);"></i> Pending Purchases</span>
+                    <span class="ax-info-val"><?= number_format($pc_pending_purchases) ?></span>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Recently Added Products Table -->
-    <div class="row g-4 mb-4">
-        <div class="col-12">
-            <div class="db-panel">
-                <div class="db-panel-head">
-                    <div class="db-panel-head-main">
-                        <h5 class="db-panel-title">
-                            <span class="db-panel-ico" style="background: var(--db-primary-light); color: var(--db-primary-dark);"><i class="fa-solid fa-box-open"></i></span>
-                            Recently Added Products
-                            <span class="db-tag">Last 5</span>
-                        </h5>
-                    </div>
-                    <div class="db-panel-tools">
-                        <a href="<?= base_url('product/add') ?>" class="db-btn db-btn-primary db-btn-sm">
-                            <i class="fa-solid fa-plus"></i> Add Product
-                        </a>
-                        <a href="<?= base_url('product') ?>" class="db-btn db-btn-light db-btn-sm">
-                            View All Products
-                        </a>
-                    </div>
-                </div>
-
-                <div class="db-table-wrap">
-                    <table class="db-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 55px;" class="db-center">#</th>
-                                <th>Product</th>
-                                <th>Category &amp; Subcategory</th>
-                                <th>Attached Formats</th>
-                                <th>Status</th>
-                                <th class="db-right" style="width: 120px;">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (!empty($recent_products)): ?>
-                                <?php foreach ($recent_products as $key => $prod): ?>
-                                    <tr>
-                                        <td class="db-center db-td-index"><span class="db-idx">#<?= $key + 1 ?></span></td>
-                                        <td class="db-td-main">
-                                            <div class="db-prod">
-                                                <?php if (!empty($prod->image) && file_exists(FCPATH . $prod->image)): ?>
-                                                    <img src="<?= base_url($prod->image) ?>" alt="<?= html_escape($prod->name) ?>" class="product-thumb-sm">
-                                                <?php else: ?>
-                                                    <div class="product-thumb-sm-placeholder">
-                                                        <i class="fa-solid fa-cube"></i>
-                                                    </div>
-                                                <?php endif; ?>
-                                                <div class="db-prod-info">
-                                                    <a href="<?= base_url('product/detail/' . $prod->id) ?>" class="db-prod-link">
-                                                        <?= html_escape($prod->name) ?>
-                                                    </a>
-                                                    <span class="db-prod-date">
-                                                        <i class="fa-regular fa-clock"></i><?= date('M d, Y', strtotime($prod->created_at)) ?>
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td data-label="Category">
-                                            <div class="db-cat">
-                                                <span class="db-tag">
-                                                    <i class="fa-solid fa-folder text-warning"></i> <?= html_escape($prod->category_name ?? 'Unassigned') ?>
-                                                </span>
-                                                <?php if (!empty($prod->subcategory_name)): ?>
-                                                    <span class="db-sub">
-                                                        <i class="fa-solid fa-turn-up fa-rotate-90"></i><?= html_escape($prod->subcategory_name) ?>
-                                                    </span>
-                                                <?php endif; ?>
-                                            </div>
-                                        </td>
-                                        <td data-label="Formats">
-                                            <?php if (!empty($prod->files)): ?>
-                                                <div class="db-formats">
-                                                    <?php foreach ($prod->files as $file):
-                                                        $ext = strtolower(ltrim($file->extension ?? '', '.'));
-                                                        $pill_class = 'format-pill-default';
-                                                        if ($ext === 'ai') $pill_class = 'format-pill-ai';
-                                                        elseif ($ext === 'cdr') $pill_class = 'format-pill-cdr';
-                                                        elseif ($ext === 'dxf') $pill_class = 'format-pill-dxf';
-                                                        elseif ($ext === 'eps') $pill_class = 'format-pill-eps';
-                                                        elseif ($ext === 'pdf') $pill_class = 'format-pill-pdf';
-                                                        elseif ($ext === 'svg') $pill_class = 'format-pill-svg';
-                                                    ?>
-                                                        <span class="format-pill <?= $pill_class ?>" title="<?= html_escape($file->file_name) ?>">
-                                                            .<?= strtoupper($ext) ?>
-                                                        </span>
-                                                    <?php endforeach; ?>
-                                                    <span class="db-fcount">(<?= count($prod->files) ?>)</span>
-                                                </div>
-                                            <?php else: ?>
-                                                <span class="db-none">No files attached</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td data-label="Status">
-                                            <?php if ((int)$prod->status === 1): ?>
-                                                <span class="badge-status-active">
-                                                    <span class="status-dot"></span> Active
-                                                </span>
-                                            <?php else: ?>
-                                                <span class="badge-status-inactive">
-                                                    <span class="status-dot"></span> Inactive
-                                                </span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td class="db-right db-td-actions">
-                                            <div class="db-acts">
-                                                <a href="<?= base_url('product/detail/' . $prod->id) ?>" class="btn-action btn-action-view" title="View Full Details">
-                                                    <i class="fa-solid fa-eye"></i><span class="db-act-text">View</span>
-                                                </a>
-                                                <a href="<?= base_url('product/edit/' . $prod->id) ?>" class="btn-action btn-action-edit" title="Edit Product">
-                                                    <i class="fa-solid fa-pen-to-square"></i><span class="db-act-text">Edit</span>
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            <?php else: ?>
-                                <tr>
-                                    <td colspan="6" class="db-empty db-td-empty">
-                                        <i class="fa-solid fa-box-open"></i>
-                                        <p>No products found in catalog.</p>
-                                        <a href="<?= base_url('product/add') ?>" class="db-btn db-btn-primary db-btn-sm">
-                                            <i class="fa-solid fa-plus"></i> Add First Product
-                                        </a>
-                                    </td>
-                                </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Recent Taxonomy Row (Categories & Subcategories) -->
-    <div class="row g-4">
-        <!-- Recent Categories -->
-        <div class="col-12 col-lg-6">
-            <div class="db-panel">
-                <div class="db-panel-head">
-                    <div class="db-panel-head-main">
-                        <h5 class="db-panel-title">
-                            <span class="db-panel-ico" style="background: #ecfdf5; color: #059669;"><i class="fa-solid fa-shapes"></i></span>
-                            Recent Categories
-                        </h5>
-                    </div>
-                    <div class="db-panel-tools">
-                        <a href="<?= base_url('category?action=add') ?>" class="db-btn db-btn-outline db-btn-sm">
-                            <i class="fa-solid fa-plus"></i> New
-                        </a>
-                        <a href="<?= base_url('category') ?>" class="db-btn db-btn-light db-btn-sm">
-                            View All
-                        </a>
-                    </div>
-                </div>
-
-                <div class="db-table-wrap">
-                    <table class="db-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 50px;" class="db-center">#</th>
-                                <th>Category Name</th>
-                                <th>Products Linked</th>
-                                <th>Status</th>
-                                <th class="db-right" style="width: 80px;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (!empty($recent_categories)): ?>
-                                <?php foreach ($recent_categories as $key => $cat): ?>
-                                    <tr>
-                                        <td class="db-center db-td-index"><span class="db-idx">#<?= $key + 1 ?></span></td>
-                                        <td class="db-td-main">
-                                            <div class="db-name"><?= html_escape($cat->name) ?></div>
-                                        </td>
-                                        <td data-label="Products">
-                                            <span class="db-tag">
-                                                <i class="fa-solid fa-box text-primary"></i> <?= (int)$cat->product_count ?> product<?= ((int)$cat->product_count === 1) ? '' : 's' ?>
-                                            </span>
-                                        </td>
-                                        <td data-label="Status">
-                                            <?php if ((int)$cat->status === 1): ?>
-                                                <span class="badge-status-active">
-                                                    <span class="status-dot"></span> Active
-                                                </span>
-                                            <?php else: ?>
-                                                <span class="badge-status-inactive">
-                                                    <span class="status-dot"></span> Inactive
-                                                </span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td class="db-right db-td-actions">
-                                            <div class="db-acts">
-                                                <a href="<?= base_url('category') ?>" class="btn-action btn-action-view" title="Manage in Categories">
-                                                    <i class="fa-solid fa-arrow-right"></i><span class="db-act-text">Manage</span>
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            <?php else: ?>
-                                <tr>
-                                    <td colspan="5" class="db-empty db-td-empty">
-                                        <i class="fa-solid fa-folder-open"></i>
-                                        <p>No categories added yet.</p>
-                                    </td>
-                                </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- Recent Subcategories -->
-        <div class="col-12 col-lg-6">
-            <div class="db-panel">
-                <div class="db-panel-head">
-                    <div class="db-panel-head-main">
-                        <h5 class="db-panel-title">
-                            <span class="db-panel-ico" style="background: #eff6ff; color: #2563eb;"><i class="fa-solid fa-sitemap"></i></span>
-                            Recent Subcategories
-                        </h5>
-                    </div>
-                    <div class="db-panel-tools">
-                        <a href="<?= base_url('sub_category?action=add') ?>" class="db-btn db-btn-outline db-btn-sm">
-                            <i class="fa-solid fa-plus"></i> New
-                        </a>
-                        <a href="<?= base_url('sub_category') ?>" class="db-btn db-btn-light db-btn-sm">
-                            View All
-                        </a>
-                    </div>
-                </div>
-
-                <div class="db-table-wrap">
-                    <table class="db-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 50px;" class="db-center">#</th>
-                                <th>Subcategory</th>
-                                <th>Parent Category</th>
-                                <th>Status</th>
-                                <th class="db-right" style="width: 80px;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (!empty($recent_subcategories)): ?>
-                                <?php foreach ($recent_subcategories as $key => $sub): ?>
-                                    <tr>
-                                        <td class="db-center db-td-index"><span class="db-idx">#<?= $key + 1 ?></span></td>
-                                        <td class="db-td-main">
-                                            <div class="db-name"><?= html_escape($sub->name) ?></div>
-                                        </td>
-                                        <td data-label="Parent">
-                                            <span class="db-tag">
-                                                <?= html_escape($sub->category_name) ?>
-                                            </span>
-                                        </td>
-                                        <td data-label="Status">
-                                            <?php if ((int)$sub->status === 1): ?>
-                                                <span class="badge-status-active">
-                                                    <span class="status-dot"></span> Active
-                                                </span>
-                                            <?php else: ?>
-                                                <span class="badge-status-inactive">
-                                                    <span class="status-dot"></span> Inactive
-                                                </span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td class="db-right db-td-actions">
-                                            <div class="db-acts">
-                                                <a href="<?= base_url('sub_category') ?>" class="btn-action btn-action-view" title="Manage in Subcategories">
-                                                    <i class="fa-solid fa-arrow-right"></i><span class="db-act-text">Manage</span>
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            <?php else: ?>
-                                <tr>
-                                    <td colspan="5" class="db-empty db-td-empty">
-                                        <i class="fa-solid fa-folder-open"></i>
-                                        <p>No subcategories added yet.</p>
-                                    </td>
-                                </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
+            <div class="qb-grid mt-auto">
+                <a href="<?= base_url('photocad/conversions') ?>" class="qb">
+                    <span class="qb-ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                    <span>Conversions</span>
+                </a>
+                <a href="<?= base_url('user') ?>" class="qb">
+                    <span class="qb-ico"><i class="fa-solid fa-users"></i></span>
+                    <span>All Users</span>
+                </a>
+                <a href="<?= base_url('photocad/plans') ?>" class="qb">
+                    <span class="qb-ico"><i class="fa-solid fa-tags"></i></span>
+                    <span>Credit Plans</span>
+                </a>
+                <a href="<?= base_url('photocad/purchases') ?>" class="qb">
+                    <span class="qb-ico"><i class="fa-solid fa-receipt"></i></span>
+                    <span>Purchases</span>
+                </a>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Chart.js Configuration -->
+<!-- ========== Row 4: Recent Categories & Subcategories ========== -->
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="ax-panel mb-0">
+            <div class="ax-panel-head">
+                <div class="ax-panel-head-left">
+                    <div class="ax-panel-ico"><i class="fa-solid fa-shapes"></i></div>
+                    <h3>Recent Categories</h3>
+                </div>
+                <a href="<?= base_url('category') ?>" class="ax-btn sm">Manage All</a>
+            </div>
+            <?php if (!empty($recent_categories)): ?>
+                <?php foreach ($recent_categories as $i => $cat):
+                    $ini = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', (string) $cat->name) ?: 'C', 0, 2));
+                ?>
+                    <div class="ax-row" style="grid-template-columns: 1.6fr 1fr auto;">
+                        <div class="ax-who">
+                            <span class="av a<?= $i % 5 ?>"><?= html_escape($ini) ?></span>
+                            <div class="ax-who-txt">
+                                <span class="ax-who-name"><?= html_escape($cat->name) ?></span>
+                                <span class="ax-who-sub"><?= date('d M Y', strtotime($cat->created_at)) ?></span>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="ax-num-pill"><?= (int) $cat->product_count ?> products</span>
+                        </div>
+                        <div>
+                            <span class="ax-status <?= ((int) $cat->status === 1) ? 'active' : 'inactive' ?>">
+                                <span class="ax-status-dot"></span><?= ((int) $cat->status === 1) ? 'Active' : 'Inactive' ?>
+                            </span>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <div class="ax-empty">
+                    <div class="ax-empty-ico"><i class="fa-solid fa-shapes"></i></div>
+                    <h4>No categories yet</h4>
+                    <p>Create categories to organize your catalog.</p>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ax-panel mb-0">
+            <div class="ax-panel-head">
+                <div class="ax-panel-head-left">
+                    <div class="ax-panel-ico"><i class="fa-solid fa-sitemap"></i></div>
+                    <h3>Recent Subcategories</h3>
+                </div>
+                <a href="<?= base_url('sub_category') ?>" class="ax-btn sm">Manage All</a>
+            </div>
+            <?php if (!empty($recent_subcategories)): ?>
+                <?php foreach ($recent_subcategories as $i => $sub):
+                    $ini = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', (string) $sub->name) ?: 'S', 0, 2));
+                ?>
+                    <div class="ax-row" style="grid-template-columns: 1.6fr 1fr auto;">
+                        <div class="ax-who">
+                            <span class="av a<?= ($i + 2) % 5 ?>"><?= html_escape($ini) ?></span>
+                            <div class="ax-who-txt">
+                                <span class="ax-who-name"><?= html_escape($sub->name) ?></span>
+                                <span class="ax-who-sub"><?= date('d M Y', strtotime($sub->created_at)) ?></span>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="ax-num-pill"><?= html_escape($sub->category_name) ?></span>
+                        </div>
+                        <div>
+                            <span class="ax-status <?= ((int) $sub->status === 1) ? 'active' : 'inactive' ?>">
+                                <span class="ax-status-dot"></span><?= ((int) $sub->status === 1) ? 'Active' : 'Inactive' ?>
+                            </span>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <div class="ax-empty">
+                    <div class="ax-empty-ico"><i class="fa-solid fa-sitemap"></i></div>
+                    <h4>No subcategories yet</h4>
+                    <p>Create subcategories under parent categories.</p>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+</div><!-- /.ax-wrap -->
+
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Shared chart font and styling defaults
-        Chart.defaults.font.family = "'Poppins', sans-serif";
-        Chart.defaults.color = '#64748b';
+(function() {
+    var btn = document.getElementById('pcRefreshBtn');
+    var leftEl = document.getElementById('pcLiveLeft');
+    var chipsEl = document.getElementById('pcLiveChips');
+    var keyEl = document.getElementById('pcLiveKeyPrefix');
+    var needsAutoLoad = <?= $photocad_account === null ? 'true' : 'false' ?>;
 
-        // 1. Category Density Bar Chart
-        const catCanvas = document.getElementById('categoryChart');
-        if (catCanvas) {
-            const catLabels = <?= json_encode($cat_labels) ?>;
-            const catCounts = <?= json_encode($cat_counts) ?>;
+    function loadMasterAccount(force) {
+        var icon = btn ? btn.querySelector('i') : null;
+        if (icon) icon.classList.add('fa-spin');
+        if (btn) btn.disabled = true;
 
-            const ctxCat = catCanvas.getContext('2d');
-
-            // Linear gradient for theme orange
-            const orangeGradient = ctxCat.createLinearGradient(0, 0, 0, 260);
-            orangeGradient.addColorStop(0, '#ff6b35');
-            orangeGradient.addColorStop(1, '#ff9066');
-
-            new Chart(ctxCat, {
-                type: 'bar',
-                data: {
-                    labels: catLabels,
-                    datasets: [{
-                        label: 'Products',
-                        data: catCounts,
-                        backgroundColor: orangeGradient,
-                        borderColor: '#ff6b35',
-                        borderWidth: 1,
-                        borderRadius: 8,
-                        maxBarThickness: 36
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            display: false
-                        },
-                        tooltip: {
-                            backgroundColor: '#1e293b',
-                            titleFont: {
-                                size: 13,
-                                weight: 'bold'
-                            },
-                            bodyFont: {
-                                size: 12
-                            },
-                            padding: 10,
-                            cornerRadius: 8,
-                            displayColors: false,
-                            callbacks: {
-                                label: function(context) {
-                                    return context.parsed.y + ' Products';
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            grid: {
-                                display: false
-                            },
-                            ticks: {
-                                font: {
-                                    size: 11,
-                                    weight: '500'
-                                }
-                            }
-                        },
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                precision: 0,
-                                font: {
-                                    size: 11
-                                }
-                            },
-                            grid: {
-                                color: '#f1f5f9'
-                            }
-                        }
+        var url = '<?= base_url('dashboard/photocad_account') ?>' + (force ? '?refresh=1' : '');
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.status && res.data) {
+                    var d = res.data;
+                    if (leftEl) leftEl.textContent = Number(d.left).toLocaleString();
+                    var html = '<span class="ax-num-pill">Plan: ' + d.plan + '</span>' +
+                               '<span class="ax-num-pill">Used: ' + Number(d.used).toLocaleString() + (d.ceiling_limit !== null ? '/' + d.ceiling_limit : '') + '</span>';
+                    if (d.free_granted > 0) {
+                        html += '<span class="ax-num-pill">Free: ' + d.free_remaining + '/' + d.free_granted + '</span>';
                     }
+                    if (chipsEl) chipsEl.innerHTML = html;
+                    if (keyEl && d.key_prefix) keyEl.textContent = d.key_prefix;
+                } else {
+                    if (leftEl) leftEl.textContent = '—';
+                    if (chipsEl) chipsEl.innerHTML = '<span class="ax-status failed"><span class="ax-status-dot"></span>' + (res.message || 'API error') + '</span>';
                 }
+            })
+            .catch(function() {
+                if (leftEl) leftEl.textContent = '—';
+                if (chipsEl) chipsEl.innerHTML = '<span class="ax-status failed"><span class="ax-status-dot"></span>API unreachable</span>';
+            })
+            .finally(function() {
+                if (icon) icon.classList.remove('fa-spin');
+                if (btn) btn.disabled = false;
             });
-        }
+    }
 
-        // 2. Digital Formats Share Doughnut Chart
-        const formatCanvas = document.getElementById('formatChart');
-        if (formatCanvas) {
-            const formatLabels = <?= json_encode($format_labels) ?>;
-            const formatCounts = <?= json_encode($format_counts) ?>;
-
-            const formatColors = [
-                '#ff6b35', // Theme Orange
-                '#3b82f6', // Blue
-                '#10b981', // Green
-                '#8b5cf6', // Purple
-                '#f59e0b', // Amber
-                '#06b6d4', // Cyan
-                '#ec4899', // Pink
-                '#64748b' // Slate
-            ];
-
-            // Center label showing the total number of files inside the doughnut
-            const centerTextPlugin = {
-                id: 'centerText',
-                afterDraw: function(chart) {
-                    const meta = chart.getDatasetMeta(0);
-                    if (!meta || !meta.data || !meta.data.length) return;
-                    const total = chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
-                    const x = meta.data[0].x;
-                    const y = meta.data[0].y;
-                    const ctx = chart.ctx;
-                    ctx.save();
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillStyle = '#0f172a';
-                    ctx.font = "700 26px 'Poppins', sans-serif";
-                    ctx.fillText(total, x, y - 8);
-                    ctx.fillStyle = '#94a3b8';
-                    ctx.font = "500 11px 'Poppins', sans-serif";
-                    ctx.fillText('FILES', x, y + 14);
-                    ctx.restore();
-                }
-            };
-
-            new Chart(formatCanvas.getContext('2d'), {
-                type: 'doughnut',
-                data: {
-                    labels: formatLabels,
-                    datasets: [{
-                        data: formatCounts,
-                        backgroundColor: formatColors.slice(0, formatLabels.length),
-                        borderColor: '#ffffff',
-                        borderWidth: 2,
-                        hoverOffset: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '72%',
-                    plugins: {
-                        legend: {
-                            display: false
-                        },
-                        tooltip: {
-                            backgroundColor: '#1e293b',
-                            titleFont: {
-                                size: 13,
-                                weight: 'bold'
-                            },
-                            bodyFont: {
-                                size: 12
-                            },
-                            padding: 10,
-                            cornerRadius: 8,
-                            callbacks: {
-                                label: function(context) {
-                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                    const val = context.parsed;
-                                    const pct = total > 0 ? Math.round((val / total) * 100) : 0;
-                                    return ' ' + val + ' files (' + pct + '%)';
-                                }
-                            }
-                        }
-                    }
-                },
-                plugins: [centerTextPlugin]
-            });
-        }
-    });
+    if (btn) {
+        btn.addEventListener('click', function() {
+            loadMasterAccount(true);
+        });
+    }
+    if (needsAutoLoad) {
+        loadMasterAccount(false);
+    }
+})();
 </script>

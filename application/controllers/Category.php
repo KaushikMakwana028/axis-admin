@@ -155,7 +155,20 @@ class Category extends CI_Controller
         if ($category) {
             $new_status = ((int)$category->status === 1) ? 0 : 1;
             $this->General_model->update('categories', ['id' => $id], ['status' => $new_status]);
+            if ($this->input->is_ajax_request()) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'status' => true,
+                    'new_status' => $new_status,
+                    'message' => 'Status updated for "' . $category->name . '".',
+                ]);
+                exit;
+            }
             $this->session->set_flashdata('success', 'Status updated for "' . html_escape($category->name) . '".');
+        } elseif ($this->input->is_ajax_request()) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['status' => false, 'message' => 'Category not found.']);
+            exit;
         }
         redirect('category');
     }

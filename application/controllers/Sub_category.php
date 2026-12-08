@@ -174,7 +174,20 @@ class Sub_category extends CI_Controller
         if ($subcategory) {
             $new_status = ((int)$subcategory->status === 1) ? 0 : 1;
             $this->General_model->update('subcategories', ['id' => $id], ['status' => $new_status]);
+            if ($this->input->is_ajax_request()) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'status' => true,
+                    'new_status' => $new_status,
+                    'message' => 'Status updated for "' . $subcategory->name . '".',
+                ]);
+                exit;
+            }
             $this->session->set_flashdata('success', 'Status updated for "' . html_escape($subcategory->name) . '".');
+        } elseif ($this->input->is_ajax_request()) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['status' => false, 'message' => 'Subcategory not found.']);
+            exit;
         }
         redirect('sub_category');
     }

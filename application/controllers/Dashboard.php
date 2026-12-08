@@ -99,12 +99,20 @@ class Dashboard extends CI_Controller
         $this->db->limit(5);
         $recent_products = $this->db->get()->result();
 
-        foreach ($recent_products as $prod) {
-            $prod->files = $this->db->select('pf.id, pf.file_name, pf.file_size, ft.extension, ft.name as format_name')
+        if (!empty($recent_products)) {
+            $prodIds = array_map(function ($p) { return (int)$p->id; }, $recent_products);
+            $allFiles = $this->db->select('pf.product_id, pf.id, pf.file_name, pf.file_size, ft.extension, ft.name as format_name')
                 ->from('product_files pf')
                 ->join('file_types ft', 'ft.id = pf.file_type_id', 'left')
-                ->where('pf.product_id', $prod->id)
+                ->where_in('pf.product_id', $prodIds)
                 ->get()->result();
+            $filesByProd = [];
+            foreach ($allFiles as $af) {
+                $filesByProd[(int)$af->product_id][] = $af;
+            }
+            foreach ($recent_products as $prod) {
+                $prod->files = isset($filesByProd[(int)$prod->id]) ? $filesByProd[(int)$prod->id] : [];
+            }
         }
         $data['recent_products'] = $recent_products;
 
@@ -124,8 +132,115 @@ class Dashboard extends CI_Controller
         $this->db->limit(5);
         $data['recent_subcategories'] = $this->db->get()->result();
 
+        // PhotoCAD & Credits Statistics (non-blocking: use cached account or load via AJAX)
+        $this->load->model('Credit_model');
+        $data['photocad_settings'] = $this->Credit_model->get_photocad_settings();
+        $cachedAcc = $this->session->userdata('pc_account_cache');
+        $data['photocad_account'] = (is_array($cachedAcc) && isset($cachedAcc['ts']) && (time() - (int)$cachedAcc['ts']) < 120)
+            ? $cachedAcc['res']
+            : null;
+
+        $userCreditsRow = $this->db->select('COALESCE(SUM(credits), 0) as credits_left')
+            ->where('role', 0)
+            ->get('users')->row();
+        $allocatedRow = $this->db->select('COALESCE(SUM(amount), 0) as total_allocated')
+            ->where('type', 'credit')
+            ->get('credit_transactions')->row();
+        $spentRow = $this->db->select('COALESCE(SUM(amount), 0) as total_spent')
+            ->where(['type' => 'debit', 'source' => 'photocad_convert'])
+            ->get('credit_transactions')->row();
+        $refundedRow = $this->db->select('COALESCE(SUM(amount), 0) as total_refunded')
+            ->where('type', 'refund')
+            ->get('credit_transactions')->row();
+
+        $creditsAllocated = $allocatedRow ? (int)$allocatedRow->total_allocated : 0;
+        $creditsSpent = $spentRow ? (int)$spentRow->total_spent : 0;
+        $creditsRefunded = $refundedRow ? (int)$refundedRow->total_refunded : 0;
+        $creditsLeft = $userCreditsRow ? (int)$userCreditsRow->credits_left : 0;
+        $creditsNetUsed = max(0, $creditsSpent - $creditsRefunded);
+
+        $data['pc_credits_allocated'] = $creditsAllocated;
+        $data['pc_credits_used'] = $creditsNetUsed;
+        $data['pc_credits_left'] = $creditsLeft;
+        $data['pc_credits_refunded'] = $creditsRefunded;
+
+        $data['pc_total_conversions'] = (int)$this->db->count_all('photocad_conversions');
+        $data['pc_complete_conversions'] = (int)$this->db->where('status', 'complete')->count_all_results('photocad_conversions');
+        $data['pc_processing_conversions'] = (int)$this->db->where('status', 'processing')->count_all_results('photocad_conversions');
+        $data['pc_failed_conversions'] = (int)$this->db->where('status', 'failed')->count_all_results('photocad_conversions');
+        $data['pc_pending_purchases'] = (int)$this->db->where('status', 'pending')->count_all_results('credit_purchases');
+
+        $data['total_users'] = (int)$this->db->where('role', 0)->count_all_results('users');
+        $data['active_users'] = (int)$this->db->where(['role' => 0, 'status' => 1])->count_all_results('users');
+
+        $data['recent_conversions'] = $this->db->select('pc.*, u.name as user_name')
+            ->from('photocad_conversions pc')
+            ->join('users u', 'u.id = pc.user_id', 'left')
+            ->order_by('pc.id', 'DESC')
+            ->limit(5)
+            ->get()->result();
+
         $this->load->view('header_view', $data);
         $this->load->view('dashboard_view', $data);
         $this->load->view('footer_view');
+    }
+
+    /**
+     * AJAX: Real-time PhotoCAD Master Account Credit Fetch
+     */
+    public function photocad_account()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $forceRefresh = $this->input->get('refresh') === '1';
+        $cachedAcc = $this->session->userdata('pc_account_cache');
+        if (!$forceRefresh && is_array($cachedAcc) && isset($cachedAcc['ts']) && (time() - (int)$cachedAcc['ts']) < 60 && !empty($cachedAcc['payload'])) {
+            echo json_encode($cachedAcc['payload']);
+            exit;
+        }
+
+        $this->load->model('Credit_model');
+        $this->load->library('Photocad_client');
+
+        $settings = $this->Credit_model->get_photocad_settings();
+        $res = $this->photocad_client->get_account();
+
+        if (!empty($res['ok']) && is_array($res['data'])) {
+            $acc = $res['data'];
+            $paidLeft = (int)($acc['credits']['total'] ?? 0);
+            $freeLeft = (int)($acc['free_conversions']['remaining'] ?? 0);
+            $used = (int)($acc['ceiling']['used'] ?? 0);
+            $left = $paidLeft + $freeLeft;
+            $total = $left + $used;
+
+            $payload = [
+                'status' => true,
+                'data' => [
+                    'left' => $left,
+                    'total' => $total,
+                    'used' => $used,
+                    'paid_credits' => $paidLeft,
+                    'subscription_credits' => (int)($acc['credits']['subscription'] ?? 0),
+                    'api_credits' => (int)($acc['credits']['api'] ?? 0),
+                    'free_remaining' => $freeLeft,
+                    'free_granted' => (int)($acc['free_conversions']['granted'] ?? 0),
+                    'ceiling_limit' => $acc['ceiling']['limit'] ?? null,
+                    'plan' => ucfirst((string)($acc['plan'] ?? 'free')),
+                    'key_prefix' => substr((string)$settings->api_key, 0, 14) . '...',
+                ],
+            ];
+            $this->session->set_userdata('pc_account_cache', [
+                'ts' => time(),
+                'res' => $res,
+                'payload' => $payload,
+            ]);
+            echo json_encode($payload);
+            exit;
+        }
+
+        echo json_encode([
+            'status' => false,
+            'message' => $res['error_message'] ?? 'Unable to fetch PhotoCAD account balance.',
+        ]);
+        exit;
     }
 }

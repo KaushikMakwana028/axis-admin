@@ -14,22 +14,22 @@ $epFilesCount = !empty($product_files) ? count($product_files) : 0;
        (--primary, --primary-light, --primary-dark) with fallbacks.
        ========================================================== */
     .ep-page {
-        --ep-primary: var(--primary, #ff6b35);
-        --ep-primary-light: var(--primary-light, #fff1ea);
-        --ep-primary-dark: var(--primary-dark, #e8501a);
-        --ep-ink: #0f172a;
-        --ep-text: #334155;
-        --ep-muted: #64748b;
-        --ep-faint: #94a3b8;
-        --ep-line: #e2e8f0;
-        --ep-line-soft: #f1f5f9;
-        --ep-soft: #f8fafc;
+        --ep-primary: var(--brand, #ff6b35);
+        --ep-primary-light: var(--tint, #fff1ea);
+        --ep-primary-dark: var(--brand-lo, #e8501a);
+        --ep-ink: var(--ink, #0f172a);
+        --ep-text: var(--ink, #334155);
+        --ep-muted: var(--mut, #64748b);
+        --ep-faint: var(--mut, #94a3b8);
+        --ep-line: var(--line, #efe4dc);
+        --ep-line-soft: var(--line, #f1f5f9);
+        --ep-soft: var(--soft, #fdf8f5);
         --ep-peach-line: #ffd4c2;
         --ep-danger: #dc2626;
         --ep-success: #059669;
         --ep-ring: color-mix(in srgb, var(--ep-primary) 16%, transparent);
         --ep-radius: 18px;
-        --ep-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -8px rgba(15, 23, 42, .08);
+        --ep-shadow: var(--sh, 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -8px rgba(15, 23, 42, .08));
 
         font-family: 'Poppins', sans-serif;
         color: var(--ep-text);
