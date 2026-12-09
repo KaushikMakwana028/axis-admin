@@ -51,7 +51,7 @@
         </div>
     </div>
 
-    <div class="ax-panel mb-0">
+    <div class="ax-panel mb-0" id="pcPurchasesPanel">
         <div class="ax-panel-head">
             <div class="ax-panel-head-left">
                 <div class="ax-panel-ico"><i class="fa-solid fa-file-invoice"></i></div>
@@ -137,6 +137,15 @@
                     </div>
                 </div>
             <?php endforeach; ?>
+            <?php $this->load->view('partials/ax_pagination', [
+                'pg_base_url'    => 'photocad/purchases',
+                'pg_param'       => 'page',
+                'pg_current'     => $current_page ?? 1,
+                'pg_total_pages' => $total_pages ?? 1,
+                'pg_total_rows'  => $total_rows ?? 0,
+                'pg_per_page'    => $per_page ?? 15,
+                'pg_label'       => 'orders',
+            ]); ?>
         <?php else: ?>
             <div class="ax-empty">
                 <div class="ax-empty-ico"><i class="fa-solid fa-receipt"></i></div>

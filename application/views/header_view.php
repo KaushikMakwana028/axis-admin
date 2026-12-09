@@ -4,18 +4,21 @@ defined('BASEPATH') or exit('No direct script access allowed');
 $CI = &get_instance();
 $seg1 = strtolower((string) $CI->uri->segment(1));
 $seg2 = strtolower((string) $CI->uri->segment(2));
+$ctrl = strtolower((string) $CI->router->fetch_class());
+$meth = strtolower((string) $CI->router->fetch_method());
 
-$isDashboardMenu       = ($seg1 === 'dashboard' || $seg1 === '');
-$isCategoryMenu        = ($seg1 === 'category');
-$isSubcategoryMenu     = ($seg1 === 'sub_category' || $seg1 === 'subcategory' || $seg1 === 'sub-category');
-$isFileTypeMenu        = ($seg1 === 'file_type' || $seg1 === 'file-type');
-$isProductMenu         = ($seg1 === 'product');
-$isUserMenu            = ($seg1 === 'user' || $seg1 === 'users');
-$isPhotocadConvertMenu = ($seg1 === 'photocad' && $seg2 === 'convert');
-$isPhotocadHistoryMenu = ($seg1 === 'photocad' && in_array($seg2, ['', 'conversions', 'conversion'], true));
-$isPhotocadPlansMenu   = ($seg1 === 'photocad' && $seg2 === 'plans');
-$isPhotocadPurchMenu   = ($seg1 === 'photocad' && $seg2 === 'purchases');
-$isProfileMenu         = ($seg1 === 'profile');
+$isDashboardMenu        = ($ctrl === 'dashboard' || $seg1 === 'dashboard' || $seg1 === '');
+$isCategoryMenu         = ($ctrl === 'category' || $seg1 === 'category');
+$isSubcategoryMenu      = ($ctrl === 'sub_category' || $seg1 === 'sub_category' || $seg1 === 'subcategory' || $seg1 === 'sub-category');
+$isFileTypeMenu         = ($ctrl === 'file_type' || $seg1 === 'file_type' || $seg1 === 'file-type');
+$isProductMenu          = ($ctrl === 'product' || $seg1 === 'product');
+$isUserMenu             = ($ctrl === 'user' || $seg1 === 'user' || $seg1 === 'users');
+$isPhotocadConvertMenu  = ($ctrl === 'photocad' && $meth === 'convert');
+$isPhotocadHistoryMenu  = ($ctrl === 'photocad' && in_array($meth, ['index', 'conversions', 'conversion_detail'], true));
+$isPhotocadPlansMenu    = ($ctrl === 'photocad' && $meth === 'plans');
+$isPhotocadPurchMenu    = ($ctrl === 'photocad' && $meth === 'purchases');
+$isPhotocadSettingsMenu = ($ctrl === 'photocad' && $meth === 'settings');
+$isProfileMenu          = ($ctrl === 'profile' || $seg1 === 'profile');
 
 $crumbTitle = isset($title) && $title !== '' ? $title : 'Dashboard';
 if (!isset($title) || $title === '') {
@@ -28,6 +31,7 @@ if (!isset($title) || $title === '') {
     elseif ($isPhotocadHistoryMenu) $crumbTitle = 'PhotoCAD History';
     elseif ($isPhotocadPlansMenu) $crumbTitle = 'Credit Plans';
     elseif ($isPhotocadPurchMenu) $crumbTitle = 'Plan Purchases';
+    elseif ($isPhotocadSettingsMenu) $crumbTitle = 'PhotoCAD Settings';
     elseif ($isProfileMenu) $crumbTitle = 'Profile & Settings';
 }
 
@@ -61,6 +65,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -172,22 +177,39 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             padding: 0;
         }
 
-        button, input, select, textarea {
+        button,
+        input,
+        select,
+        textarea {
             font-family: inherit;
         }
 
-        b, strong {
+        b,
+        strong {
             font-weight: 600;
         }
 
-        h1, h2, h3, h4, h5, h6 {
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
             font-family: var(--font);
             color: var(--ink);
         }
 
-        .mut { color: var(--mut); }
-        .sm { font-size: 12px; }
-        .xs { font-size: 11px; }
+        .mut {
+            color: var(--mut);
+        }
+
+        .sm {
+            font-size: 12px;
+        }
+
+        .xs {
+            font-size: 11px;
+        }
 
         /* ── App Shell ── */
         .app {
@@ -206,6 +228,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             transition: opacity .28s ease;
             z-index: 1040;
         }
+
         .ov.on {
             opacity: 1;
             pointer-events: auto;
@@ -231,7 +254,10 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             z-index: 1050;
             transition: transform .36s cubic-bezier(.2, .8, .2, 1), background .25s, border-color .25s;
         }
-        .side > * { flex-shrink: 0; }
+
+        .side>* {
+            flex-shrink: 0;
+        }
 
         .brand {
             display: flex;
@@ -240,6 +266,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             padding: 2px 6px 14px;
             text-decoration: none;
         }
+
         .brand-badge {
             width: 36px;
             height: 36px;
@@ -252,6 +279,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             box-shadow: 0 6px 14px -4px rgba(255, 107, 53, .5);
             flex-shrink: 0;
         }
+
         .wm {
             font-size: 20px;
             font-weight: 700;
@@ -259,6 +287,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             color: var(--brand);
             line-height: 1.05;
         }
+
         .wm-sub {
             display: block;
             font-size: 10px;
@@ -281,6 +310,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             justify-content: center;
             cursor: pointer;
         }
+
         .sx:hover {
             background: var(--soft);
             color: var(--ink);
@@ -303,7 +333,10 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             display: flex;
             flex-direction: column;
         }
-        .menu::-webkit-scrollbar { display: none; }
+
+        .menu::-webkit-scrollbar {
+            display: none;
+        }
 
         .menu a {
             display: flex;
@@ -318,20 +351,24 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             margin-bottom: 2px;
             transition: background .18s, color .18s, transform .2s;
         }
+
         .menu a i:first-child {
             font-size: 15px;
             width: 18px;
             text-align: center;
             transition: transform .2s;
         }
+
         .menu a:hover {
             background: var(--soft);
             color: var(--ink);
         }
+
         .menu a:hover i:first-child {
             transform: scale(1.1);
             color: var(--brand);
         }
+
         .menu a[aria-current="page"],
         .menu a.active {
             background: var(--btn);
@@ -339,6 +376,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             font-weight: 600;
             box-shadow: 0 8px 18px -8px rgba(255, 107, 53, .75);
         }
+
         .menu a[aria-current="page"] i,
         .menu a.active i {
             color: #fff !important;
@@ -356,10 +394,12 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             min-width: 24px;
             text-align: center;
         }
+
         .bd.r {
             background: var(--red-bg);
             color: var(--red);
         }
+
         [aria-current="page"] .bd,
         .menu a.active .bd {
             background: rgba(255, 255, 255, .24);
@@ -371,6 +411,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             margin-top: auto;
             padding-top: 10px;
         }
+
         .me {
             display: flex;
             align-items: center;
@@ -384,9 +425,11 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             position: relative;
             transition: background .15s ease;
         }
+
         .me:hover {
             background: var(--soft);
         }
+
         .me .av {
             width: 36px;
             height: 36px;
@@ -400,6 +443,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             background: var(--btn);
             color: #fff;
         }
+
         .me b {
             display: block;
             font-weight: 600;
@@ -411,6 +455,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+
         .me small {
             display: block;
             color: var(--mut);
@@ -434,14 +479,24 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             display: none;
             z-index: 1060;
         }
+
         .user-dropdown-pane.show {
             display: block;
             animation: dropPop .18s ease-out;
         }
+
         @keyframes dropPop {
-            from { opacity: 0; transform: translateY(6px); }
-            to   { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
+
         .user-dropdown-pane a {
             display: flex;
             align-items: center;
@@ -454,18 +509,22 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             text-decoration: none;
             transition: background .15s;
         }
+
         .user-dropdown-pane a:hover {
             background: var(--soft);
             color: var(--brand);
         }
+
         .user-dropdown-pane hr {
             margin: 6px 0;
             border: 0;
             border-top: 1px solid var(--line);
         }
+
         .user-dropdown-pane a.danger-link {
             color: var(--red);
         }
+
         .user-dropdown-pane a.danger-link:hover {
             background: var(--red-bg);
         }
@@ -478,12 +537,14 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             display: flex;
             flex-direction: column;
         }
+
         .top {
             display: flex;
             align-items: center;
             gap: 10px;
             margin-bottom: 22px;
         }
+
         .crumb {
             color: var(--mut);
             font-size: 13px;
@@ -493,6 +554,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             gap: 4px;
             min-width: 0;
         }
+
         .crumb b {
             color: var(--ink);
             font-weight: 600;
@@ -520,18 +582,21 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             cursor: pointer;
             transition: transform .18s, background .18s, border-color .18s;
         }
+
         .ibtn {
             width: 42px;
             padding: 0;
             justify-content: center;
             flex: none;
         }
+
         .chip:hover,
         .ibtn:hover {
             transform: translateY(-1px);
             border-color: var(--brand);
             color: var(--brand);
         }
+
         .dot {
             position: absolute;
             top: -4px;
@@ -562,6 +627,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             transition: transform .18s, box-shadow .18s;
             white-space: nowrap;
         }
+
         .btn-p:hover {
             transform: translateY(-1px);
             box-shadow: 0 12px 22px -8px rgba(255, 107, 53, .85);
@@ -572,15 +638,22 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             flex: 1;
             animation: axPageIn 0.35s ease-out both;
         }
+
         @keyframes axPageIn {
-            from { opacity: 0; }
-            to   { opacity: 1; }
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
         }
 
         /* Ensure Bootstrap modals & backdrops always stack above sidebar/topbar */
         .modal-backdrop {
             z-index: 1065 !important;
         }
+
         .modal {
             z-index: 1070 !important;
         }
@@ -609,17 +682,56 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             font-weight: 700;
             flex: none;
         }
-        .a0 { background: #ffe8de; color: #d94e1f; }
-        .a1 { background: #dcf5ea; color: #0c7a53; }
-        .a2 { background: #fdf0d5; color: #9a5b00; }
-        .a3 { background: #e0f2fe; color: #0369a1; }
-        .a4 { background: #ede9fe; color: #6d28d9; }
 
-        [data-theme="dark"] .a0 { background: #431d11; color: #ff9f7d; }
-        [data-theme="dark"] .a1 { background: #0f3a30; color: #6fe0b5; }
-        [data-theme="dark"] .a2 { background: #3d2d0c; color: #f5c26b; }
-        [data-theme="dark"] .a3 { background: #143c68; color: #8fd0fd; }
-        [data-theme="dark"] .a4 { background: #2a2757; color: #b9b0ff; }
+        .a0 {
+            background: #ffe8de;
+            color: #d94e1f;
+        }
+
+        .a1 {
+            background: #dcf5ea;
+            color: #0c7a53;
+        }
+
+        .a2 {
+            background: #fdf0d5;
+            color: #9a5b00;
+        }
+
+        .a3 {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .a4 {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        [data-theme="dark"] .a0 {
+            background: #431d11;
+            color: #ff9f7d;
+        }
+
+        [data-theme="dark"] .a1 {
+            background: #0f3a30;
+            color: #6fe0b5;
+        }
+
+        [data-theme="dark"] .a2 {
+            background: #3d2d0c;
+            color: #f5c26b;
+        }
+
+        [data-theme="dark"] .a3 {
+            background: #143c68;
+            color: #8fd0fd;
+        }
+
+        [data-theme="dark"] .a4 {
+            background: #2a2757;
+            color: #b9b0ff;
+        }
 
         /* ── SweetAlert2 Theme ── */
         .swal2-popup:not(.swal2-toast) {
@@ -629,10 +741,12 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             background: var(--card) !important;
             color: var(--ink) !important;
         }
+
         .swal2-popup:not(.swal2-toast) .swal2-title {
             font-weight: 700 !important;
             color: var(--ink) !important;
         }
+
         .swal2-popup.swal2-toast {
             font-family: var(--font) !important;
             padding: 0.72rem 1rem !important;
@@ -643,6 +757,7 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             color: var(--ink) !important;
             box-shadow: 0 14px 34px -10px rgba(15, 23, 42, 0.22) !important;
         }
+
         .swal2-styled.swal2-confirm {
             background: var(--btn) !important;
             border-radius: 10px !important;
@@ -653,53 +768,99 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
         .fb-bottom-bar {
             display: none;
             position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            left: 12px;
+            right: 12px;
+            max-width: 480px;
+            margin: 0 auto;
             z-index: 1030;
-            background: rgba(255, 255, 255, .92);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border-top: 1px solid var(--line);
-            padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+            background: rgba(255, 255, 255, .94);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            padding: 6px;
+            box-shadow: 0 12px 32px -8px rgba(15, 23, 42, .16), 0 4px 16px -6px rgba(255, 107, 53, .22);
+            transition: background .25s ease, border-color .25s ease, box-shadow .25s ease;
         }
+
         [data-theme="dark"] .fb-bottom-bar {
-            background: rgba(27, 22, 20, .92);
+            background: rgba(27, 22, 20, .94);
+            border-color: var(--line);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, .55);
         }
+
         .fb-bot-nav-inner {
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 4px;
-            max-width: 520px;
-            margin: 0 auto;
+            align-items: stretch;
         }
+
         .fb-bot-nav-item {
             border: 0;
             background: transparent;
-            text-decoration: none;
+            text-decoration: none !important;
             color: var(--mut);
             display: flex;
-            align-items: center;
+            align-items: stretch;
             justify-content: center;
-            padding: 4px 2px;
+            padding: 0;
+            min-width: 0;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
         }
+
         .fb-bot-nav-pill {
+            width: 100%;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 2px;
-            padding: 5px 10px;
-            border-radius: 12px;
+            justify-content: center;
+            gap: 3px;
+            padding: 7px 4px 6px;
+            border-radius: 16px;
             font-size: 10.5px;
             font-weight: 600;
-            transition: background .15s, color .15s;
+            line-height: 1.15;
+            letter-spacing: -0.01em;
+            color: inherit;
+            position: relative;
+            transition: background .2s ease, color .2s ease, transform .15s ease, box-shadow .2s ease;
         }
-        .fb-bot-nav-item.active .fb-bot-nav-pill {
-            background: var(--tint);
-            color: var(--brand);
+
+        .fb-bot-nav-pill > span {
+            display: block;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
+
         .fb-bot-nav-pill i {
             font-size: 15px;
+            line-height: 1;
+            transition: transform .2s ease;
+        }
+
+        .fb-bot-nav-item:hover .fb-bot-nav-pill {
+            background: var(--soft);
+            color: var(--ink);
+        }
+
+        .fb-bot-nav-item:active .fb-bot-nav-pill {
+            transform: scale(0.95);
+        }
+
+        .fb-bot-nav-item.active .fb-bot-nav-pill {
+            background: var(--btn);
+            color: #ffffff !important;
+            box-shadow: 0 8px 18px -6px rgba(255, 107, 53, .75);
+        }
+
+        .fb-bot-nav-item.active .fb-bot-nav-pill i {
+            transform: translateY(-1px);
+            color: #ffffff !important;
         }
 
         /* ── Global Dark Mode & Legacy Compatibility Helpers ── */
@@ -711,27 +872,33 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             color: var(--ink) !important;
             border-color: var(--line) !important;
         }
+
         [data-theme="dark"] .text-dark {
             color: var(--ink) !important;
         }
+
         [data-theme="dark"] .text-muted {
             color: var(--mut) !important;
         }
+
         [data-theme="dark"] .bg-light {
             background-color: var(--soft) !important;
         }
+
         [data-theme="dark"] .form-control,
         [data-theme="dark"] .form-select {
             background-color: var(--soft);
             border-color: var(--line);
             color: var(--ink);
         }
+
         [data-theme="dark"] .form-control:focus,
         [data-theme="dark"] .form-select:focus {
             background-color: var(--card);
             border-color: var(--brand);
             color: var(--ink);
         }
+
         [data-theme="dark"] .btn-close {
             filter: invert(1) grayscale(100%) brightness(200%);
         }
@@ -745,7 +912,9 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
             border-radius: 12px;
             box-shadow: 0 6px 16px -6px rgba(255, 107, 53, .5);
         }
-        .btn-primary:hover, .btn-primary:focus {
+
+        .btn-primary:hover,
+        .btn-primary:focus {
             background: var(--brand-lo) !important;
             color: #fff !important;
         }
@@ -762,25 +931,50 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
                 transform: translateX(-120%);
                 box-shadow: 0 12px 40px rgba(15, 23, 42, .3);
             }
+
             .side.open {
                 transform: none;
             }
+
             .sx {
                 display: inline-flex;
             }
+
             .main {
-                padding: 14px 14px 86px;
+                padding: 14px 14px calc(94px + env(safe-area-inset-bottom));
             }
+
             .top {
                 gap: 8px;
                 margin-bottom: 16px;
             }
+
             .fb-bottom-bar {
                 display: block;
             }
         }
+
+        @media (max-width: 374px) {
+            .fb-bottom-bar {
+                left: 8px;
+                right: 8px;
+                border-radius: 18px;
+                padding: 5px;
+            }
+
+            .fb-bot-nav-pill {
+                font-size: 9.5px;
+                padding: 6px 2px 5px;
+                border-radius: 13px;
+            }
+
+            .fb-bot-nav-pill i {
+                font-size: 14px;
+            }
+        }
     </style>
 </head>
+
 <body>
     <div class="app">
         <div class="ov" id="ov"></div>
@@ -851,6 +1045,10 @@ $adminInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $adminName) ?
                     <?php if ($navPendingPurchCount > 0): ?>
                         <span class="bd r"><?= $navPendingPurchCount ?></span>
                     <?php endif; ?>
+                </a>
+                <a href="<?= base_url('photocad/settings') ?>" <?= $isPhotocadSettingsMenu ? 'aria-current="page"' : '' ?>>
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>PhotoCAD Settings</span>
                 </a>
 
                 <div class="lbl">ACCOUNT</div>

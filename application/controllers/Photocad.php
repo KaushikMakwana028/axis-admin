@@ -256,7 +256,6 @@ class Photocad extends CI_Controller
     {
         if ($this->input->method(TRUE) === 'POST') {
             $apiKey = trim((string)$this->input->post('api_key', TRUE));
-            $baseUrl = rtrim(trim((string)$this->input->post('base_url', TRUE)), '/');
             $isEnabled = $this->input->post('is_enabled') ? 1 : 0;
             $sandboxMode = $this->input->post('sandbox_mode') ? 1 : 0;
             $sandboxSample = trim((string)$this->input->post('sandbox_sample', TRUE));
@@ -269,19 +268,23 @@ class Photocad extends CI_Controller
             if (!in_array($sandboxSample, ['car', 'building', 'dog'], true)) {
                 $sandboxSample = 'car';
             }
-            if ($baseUrl === '') {
-                $baseUrl = 'https://photocad.ai/api/v1';
-            }
 
             if ($apiKey === '') {
                 $this->session->set_flashdata('error', 'PhotoCAD API Key cannot be empty.');
                 redirect('photocad/settings');
             }
 
+            // Base URL is locked and cannot be changed from the admin form
+            $this->config->load('photocad', TRUE);
             $existing = $this->db->get_where('photocad_settings', ['id' => 1])->row();
+            $configUrl = rtrim(trim((string)$this->config->item('photocad_base_url', 'photocad')), '/');
+            $lockedBaseUrl = $configUrl !== ''
+                ? $configUrl
+                : (!empty($existing->base_url) ? rtrim(trim((string)$existing->base_url), '/') : 'https://photocad.ai/api/v1');
+
             $payload = [
                 'api_key' => $apiKey,
-                'base_url' => $baseUrl,
+                'base_url' => $lockedBaseUrl,
                 'is_enabled' => $isEnabled,
                 'sandbox_mode' => $sandboxMode,
                 'sandbox_sample' => $sandboxSample,
@@ -305,6 +308,98 @@ class Photocad extends CI_Controller
         $data['settings'] = $this->Credit_model->get_photocad_settings();
         $data['account_res'] = $this->photocad_client->get_account();
 
+        $usersTotal = (int)$this->db->where('role', 0)->count_all_results('users');
+        $usersWithCredits = (int)$this->db->where(['role' => 0, 'credits >' => 0])->count_all_results('users');
+        $usersHoldingRow = $this->db->select('COALESCE(SUM(credits), 0) AS total')
+            ->where('role', 0)
+            ->get('users')->row();
+        $usersHolding = $usersHoldingRow ? (int)$usersHoldingRow->total : 0;
+
+        $txSummary = $this->db->query("
+            SELECT
+                COALESCE(SUM(CASE WHEN type = 'credit' THEN amount ELSE 0 END), 0) AS total_issued,
+                COALESCE(SUM(CASE WHEN type = 'credit' AND source = 'signup_bonus' THEN amount ELSE 0 END), 0) AS signup_issued,
+                COALESCE(SUM(CASE WHEN type = 'credit' AND source = 'plan_purchase' THEN amount ELSE 0 END), 0) AS plan_issued,
+                COALESCE(SUM(CASE WHEN type = 'credit' AND source NOT IN ('signup_bonus', 'plan_purchase') THEN amount ELSE 0 END), 0) AS admin_issued,
+                COALESCE(SUM(CASE WHEN type = 'debit' AND source = 'photocad_convert' THEN amount ELSE 0 END), 0) AS conversion_spent,
+                COALESCE(SUM(CASE WHEN type = 'debit' AND source != 'photocad_convert' THEN amount ELSE 0 END), 0) AS admin_deducted,
+                COALESCE(SUM(CASE WHEN type = 'refund' THEN amount ELSE 0 END), 0) AS total_refunded
+            FROM credit_transactions
+        ")->row();
+
+        $activePlansCount = (int)$this->db->where('status', 1)->count_all_results('credit_plans');
+        $totalPlansCount = (int)$this->db->count_all('credit_plans');
+
+        $purchSummary = $this->db->query("
+            SELECT
+                COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved_cnt,
+                COALESCE(SUM(CASE WHEN status = 'approved' THEN credits_granted ELSE 0 END), 0) AS approved_credits,
+                COALESCE(SUM(CASE WHEN status = 'approved' THEN amount_paid ELSE 0 END), 0) AS approved_revenue,
+                COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_cnt,
+                COALESCE(SUM(CASE WHEN status = 'pending' THEN credits_granted ELSE 0 END), 0) AS pending_credits,
+                COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected_cnt
+            FROM credit_purchases
+        ")->row();
+
+        $convSummary = $this->db->query("
+            SELECT
+                COUNT(*) AS total_jobs,
+                COALESCE(SUM(CASE WHEN status = 'complete' THEN 1 ELSE 0 END), 0) AS complete_jobs,
+                COALESCE(SUM(CASE WHEN status = 'processing' THEN 1 ELSE 0 END), 0) AS processing_jobs,
+                COALESCE(SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END), 0) AS failed_jobs,
+                COALESCE(SUM(credits_charged), 0) AS total_charged,
+                COALESCE(SUM(CASE WHEN credit_refunded = 1 THEN credits_charged ELSE 0 END), 0) AS refunded_credits
+            FROM photocad_conversions
+        ")->row();
+
+        $conversionSpent = $txSummary ? (int)$txSummary->conversion_spent : 0;
+        $totalRefunded = $txSummary ? (int)$txSummary->total_refunded : 0;
+
+        $data['credit_summary'] = [
+            'users_total' => $usersTotal,
+            'users_with_credits' => $usersWithCredits,
+            'users_holding' => $usersHolding,
+            'total_issued' => $txSummary ? (int)$txSummary->total_issued : 0,
+            'signup_issued' => $txSummary ? (int)$txSummary->signup_issued : 0,
+            'plan_issued' => $txSummary ? (int)$txSummary->plan_issued : 0,
+            'admin_issued' => $txSummary ? (int)$txSummary->admin_issued : 0,
+            'conversion_spent' => $conversionSpent,
+            'admin_deducted' => $txSummary ? (int)$txSummary->admin_deducted : 0,
+            'total_refunded' => $totalRefunded,
+            'net_consumed' => max(0, $conversionSpent - $totalRefunded),
+            'active_plans' => $activePlansCount,
+            'total_plans' => $totalPlansCount,
+            'approved_purchases' => $purchSummary ? (int)$purchSummary->approved_cnt : 0,
+            'approved_credits' => $purchSummary ? (int)$purchSummary->approved_credits : 0,
+            'approved_revenue' => $purchSummary ? (float)$purchSummary->approved_revenue : 0.0,
+            'pending_purchases' => $purchSummary ? (int)$purchSummary->pending_cnt : 0,
+            'pending_credits' => $purchSummary ? (int)$purchSummary->pending_credits : 0,
+            'rejected_purchases' => $purchSummary ? (int)$purchSummary->rejected_cnt : 0,
+            'total_jobs' => $convSummary ? (int)$convSummary->total_jobs : 0,
+            'complete_jobs' => $convSummary ? (int)$convSummary->complete_jobs : 0,
+            'processing_jobs' => $convSummary ? (int)$convSummary->processing_jobs : 0,
+            'failed_jobs' => $convSummary ? (int)$convSummary->failed_jobs : 0,
+        ];
+
+        $usersPage = max(1, (int)$this->input->get('users_page'));
+        $usersPerPage = 6;
+        $usersTotalPages = ($usersTotal > 0) ? (int)ceil($usersTotal / $usersPerPage) : 1;
+        if ($usersPage > $usersTotalPages) $usersPage = $usersTotalPages;
+        $usersOffset = ($usersPage - 1) * $usersPerPage;
+
+        $data['top_credit_users'] = $this->db
+            ->select('id, name, email, credits, status')
+            ->where('role', 0)
+            ->order_by('credits', 'DESC')
+            ->order_by('id', 'DESC')
+            ->limit($usersPerPage, $usersOffset)
+            ->get('users')
+            ->result();
+        $data['users_current_page'] = $usersPage;
+        $data['users_total_pages'] = $usersTotalPages;
+        $data['users_total_rows'] = $usersTotal;
+        $data['users_per_page'] = $usersPerPage;
+
         $this->load->view('header_view', $data);
         $this->load->view('photocad_settings', $data);
         $this->load->view('footer_view');
@@ -315,12 +410,27 @@ class Photocad extends CI_Controller
      */
     public function plans()
     {
+        $page = max(1, (int)$this->input->get('page'));
+        $perPage = 10;
+        $totalRows = (int)$this->db->count_all('credit_plans');
+        $activePlansCount = (int)$this->db->where('status', 1)->count_all_results('credit_plans');
+        $totalPages = ($totalRows > 0) ? (int)ceil($totalRows / $perPage) : 1;
+        if ($page > $totalPages) $page = $totalPages;
+        $offset = ($page - 1) * $perPage;
+
         $data['title'] = 'Credit Plans';
         $data['plans'] = $this->db
             ->order_by('sort_order', 'ASC')
             ->order_by('id', 'ASC')
+            ->limit($perPage, $offset)
             ->get('credit_plans')
             ->result();
+        $data['total_plans_count'] = $totalRows;
+        $data['active_plans_count'] = $activePlansCount;
+        $data['current_page'] = $page;
+        $data['per_page'] = $perPage;
+        $data['total_rows'] = $totalRows;
+        $data['total_pages'] = $totalPages;
 
         $this->load->view('header_view', $data);
         $this->load->view('photocad_plans', $data);

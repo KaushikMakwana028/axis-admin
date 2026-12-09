@@ -1,7 +1,8 @@
 <?php $this->load->view('partials/fb_axis_styles'); ?>
 <?php
-$activePlansCount = 0;
-if (!empty($plans)) {
+$totalPlansCount = isset($total_plans_count) ? (int)$total_plans_count : (!empty($plans) ? count($plans) : 0);
+$activePlansCount = isset($active_plans_count) ? (int)$active_plans_count : 0;
+if (!isset($active_plans_count) && !empty($plans)) {
     foreach ($plans as $pl) {
         if ((int)$pl->status === 1) $activePlansCount++;
     }
@@ -31,7 +32,7 @@ if (!empty($plans)) {
         <div class="ax-kpi-card">
             <div>
                 <div class="ax-kpi-label">Total Plans</div>
-                <div class="ax-kpi-val"><?= !empty($plans) ? count($plans) : 0 ?></div>
+                <div class="ax-kpi-val"><?= number_format($totalPlansCount) ?></div>
                 <div class="ax-kpi-sub">Configured packages</div>
             </div>
             <div class="ax-kpi-ico orange"><i class="fa-solid fa-tags"></i></div>
@@ -46,13 +47,13 @@ if (!empty($plans)) {
         </div>
     </div>
 
-    <div class="ax-panel mb-0">
+    <div class="ax-panel mb-0" id="pcPlansPanel">
         <div class="ax-panel-head">
             <div class="ax-panel-head-left">
                 <div class="ax-panel-ico"><i class="fa-solid fa-list-check"></i></div>
                 <h3>All Credit Packages</h3>
             </div>
-            <span class="ax-panel-count"><?= !empty($plans) ? count($plans) : 0 ?> Plans</span>
+            <span class="ax-panel-count"><?= number_format($totalPlansCount) ?> Plans</span>
         </div>
 
         <?php if (!empty($plans)): ?>
@@ -133,6 +134,15 @@ if (!empty($plans)) {
                     </div>
                 </div>
             <?php endforeach; ?>
+            <?php $this->load->view('partials/ax_pagination', [
+                'pg_base_url'    => 'photocad/plans',
+                'pg_param'       => 'page',
+                'pg_current'     => $current_page ?? 1,
+                'pg_total_pages' => $total_pages ?? 1,
+                'pg_total_rows'  => $total_rows ?? $totalPlansCount,
+                'pg_per_page'    => $per_page ?? 10,
+                'pg_label'       => 'plans',
+            ]); ?>
         <?php else: ?>
             <div class="ax-empty">
                 <div class="ax-empty-ico"><i class="fa-solid fa-coins"></i></div>

@@ -24,6 +24,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 */
 $config['base_url'] = 'http://localhost/kaushik/axis/';
 
+// Local :- http://localhost/kaushik/axis/
+// Live :- https://axis.moneymitraa.com/admin/
+
 /*
 |--------------------------------------------------------------------------
 | Index File

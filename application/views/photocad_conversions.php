@@ -56,7 +56,7 @@
     </div>
 
     <!-- Main Panel -->
-    <div class="ax-panel mb-0">
+    <div class="ax-panel mb-0" id="pcConversionsPanel">
         <div class="ax-panel-head">
             <div class="ax-panel-head-left">
                 <div class="ax-panel-ico"><i class="fa-solid fa-images"></i></div>
@@ -172,20 +172,15 @@
                 </div>
             <?php endforeach; ?>
 
-            <?php if (isset($total_pages) && $total_pages > 1): ?>
-                <div class="ax-foot">
-                    <div>
-                        Page <strong><?= (int)$current_page ?></strong> of <strong><?= (int)$total_pages ?></strong>
-                    </div>
-                    <ul class="pagination pagination-sm mb-0">
-                        <?php for ($p = 1; $p <= $total_pages; $p++): ?>
-                            <li class="page-item <?= ($p === (int)$current_page) ? 'active' : '' ?>">
-                                <a class="page-link" href="<?= base_url('photocad/conversions?' . http_build_query(array_merge($_GET, ['page' => $p]))) ?>"><?= $p ?></a>
-                            </li>
-                        <?php endfor; ?>
-                    </ul>
-                </div>
-            <?php endif; ?>
+            <?php $this->load->view('partials/ax_pagination', [
+                'pg_base_url'    => 'photocad/conversions',
+                'pg_param'       => 'page',
+                'pg_current'     => $current_page ?? 1,
+                'pg_total_pages' => $total_pages ?? 1,
+                'pg_total_rows'  => $total_rows ?? 0,
+                'pg_per_page'    => $per_page ?? 12,
+                'pg_label'       => 'conversions',
+            ]); ?>
         <?php else: ?>
             <div class="ax-empty">
                 <div class="ax-empty-ico"><i class="fa-solid fa-wand-magic-sparkles"></i></div>

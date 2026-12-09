@@ -223,13 +223,34 @@ class Product extends CI_Controller
         $data['title'] = $product->name;
         $data['product'] = $product;
 
-        // Fetch attached downloadable files
+        // Fetch full attached file totals (independent of pagination)
+        $filesMeta = $this->db->select('COUNT(pf.id) AS total_files, COALESCE(SUM(pf.file_size), 0) AS total_size')
+            ->from('product_files pf')
+            ->join('file_types ft', 'ft.id = pf.file_type_id', 'inner')
+            ->where('pf.product_id', $id)
+            ->get()->row();
+
+        $filesTotalRows = $filesMeta ? (int)$filesMeta->total_files : 0;
+        $filesTotalSize = $filesMeta ? (int)$filesMeta->total_size : 0;
+        $filesPerPage = 6;
+        $filesPage = max(1, (int)$this->input->get('files_page'));
+        $filesTotalPages = ($filesTotalRows > 0) ? (int)ceil($filesTotalRows / $filesPerPage) : 1;
+        if ($filesPage > $filesTotalPages) $filesPage = $filesTotalPages;
+        $filesOffset = ($filesPage - 1) * $filesPerPage;
+
+        // Fetch paginated attached downloadable files
         $this->db->select('pf.*, ft.name as file_type_name, ft.extension, ft.mime_type');
         $this->db->from('product_files pf');
         $this->db->join('file_types ft', 'ft.id = pf.file_type_id', 'inner');
         $this->db->where('pf.product_id', $id);
         $this->db->order_by('pf.id', 'ASC');
+        $this->db->limit($filesPerPage, $filesOffset);
         $data['product_files'] = $this->db->get()->result();
+        $data['files_current_page'] = $filesPage;
+        $data['files_total_pages'] = $filesTotalPages;
+        $data['files_total_rows'] = $filesTotalRows;
+        $data['files_per_page'] = $filesPerPage;
+        $data['total_files_size'] = $filesTotalSize;
 
         $this->load->view('header_view', $data);
         $this->load->view('product_detail', $data);

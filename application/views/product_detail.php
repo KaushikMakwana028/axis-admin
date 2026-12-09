@@ -733,9 +733,76 @@
             grid-template-columns: 1fr;
         }
     }
+
+    /* Pagination footer inside product detail */
+    .pd-page .ax-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        margin-top: 1.15rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--pd-line);
+        font-size: 12.5px;
+        color: var(--pd-muted);
+    }
+
+    .pd-page .ax-foot strong {
+        color: var(--pd-ink);
+        font-weight: 600;
+    }
+
+    .pd-page .ax-foot .pagination {
+        margin: 0;
+        gap: 4px;
+    }
+
+    .pd-page .ax-foot .page-link {
+        min-width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 8px;
+        border-radius: 10px !important;
+        border: 1px solid var(--pd-line);
+        background: var(--card, #fff);
+        color: var(--pd-ink);
+        font-size: 12.5px;
+        font-weight: 600;
+    }
+
+    .pd-page .ax-foot .page-link:hover {
+        background: var(--pd-primary-light);
+        color: var(--pd-primary);
+        border-color: var(--pd-primary);
+    }
+
+    .pd-page .ax-foot .page-item.active .page-link {
+        background: linear-gradient(135deg, var(--pd-primary), var(--pd-primary-dark));
+        color: #fff;
+        border-color: transparent;
+        box-shadow: 0 4px 12px -4px rgba(255, 107, 53, .65);
+    }
+
+    .pd-page .ax-foot .page-item.disabled .page-link {
+        background: var(--pd-soft);
+        color: var(--pd-muted);
+        opacity: .6;
+    }
 </style>
 
 <div class="pd-page">
+<?php
+$filesTotalRows = isset($files_total_rows) ? (int)$files_total_rows : (!empty($product_files) ? count($product_files) : 0);
+$totalSizeAllBytes = isset($total_files_size) ? (int)$total_files_size : 0;
+if (!isset($total_files_size) && !empty($product_files)) {
+    foreach ($product_files as $pfItem) {
+        $totalSizeAllBytes += (int)$pfItem->file_size;
+    }
+}
+?>
 
     <!-- Page Header & Navigation -->
     <div class="pd-header">
@@ -769,6 +836,15 @@
                     <div class="pd-hero">
                         <img src="<?= base_url($product->image) ?>" alt="<?= html_escape($product->name) ?>" class="pd-hero-img">
                     </div>
+                    <?php $this->load->view('partials/ax_pagination', [
+                        'pg_base_url'    => 'product/detail/' . (int)$product->id,
+                        'pg_param'       => 'files_page',
+                        'pg_current'     => $files_current_page ?? 1,
+                        'pg_total_pages' => $files_total_pages ?? 1,
+                        'pg_total_rows'  => $filesTotalRows,
+                        'pg_per_page'    => $files_per_page ?? 6,
+                        'pg_label'       => 'files',
+                    ]); ?>
                 <?php else: ?>
                     <div class="pd-hero">
                         <div class="pd-hero-empty">
@@ -803,7 +879,7 @@
 
                     <!-- Attached Files Count -->
                     <span class="pd-chip pd-chip-accent">
-                        <i class="fa-solid fa-paperclip"></i> <?= count($product_files) ?> File<?= count($product_files) > 1 ? 's' : '' ?> Attached
+                        <i class="fa-solid fa-paperclip"></i> <?= $filesTotalRows ?> File<?= $filesTotalRows !== 1 ? 's' : '' ?> Attached
                     </span>
                 </div>
 
@@ -821,7 +897,7 @@
             </div>
 
             <!-- 2. Downloadable Digital Files Section -->
-            <div class="custom-card pd-card">
+            <div class="custom-card pd-card" id="productFilesPanel" data-ax-ajax-panel>
                 <div class="pd-files-head">
                     <div>
                         <h5 class="pd-card-title">
@@ -832,16 +908,14 @@
                     </div>
                     <span class="badge-count-pill">
                         <i class="fa-solid fa-layer-group"></i>
-                        <span><strong><?= count($product_files) ?></strong> format<?= count($product_files) > 1 ? 's' : '' ?> available</span>
+                        <span><strong><?= $filesTotalRows ?></strong> format<?= $filesTotalRows !== 1 ? 's' : '' ?> available</span>
                     </span>
                 </div>
 
                 <?php if (!empty($product_files)): ?>
                     <div class="pd-files-list">
                         <?php
-                        $total_size_bytes = 0;
                         foreach ($product_files as $f):
-                            $total_size_bytes += (int)$f->file_size;
                             $size_formatted = ($f->file_size > 0) ? number_format($f->file_size / 1024, 1) . ' KB' : 'N/A';
                             if ($f->file_size > 1048576) {
                                 $size_formatted = number_format($f->file_size / 1048576, 2) . ' MB';
@@ -869,6 +943,15 @@
                             </div>
                         <?php endforeach; ?>
                     </div>
+                    <?php $this->load->view('partials/ax_pagination', [
+                        'pg_base_url'    => 'product/detail/' . (int)$product->id,
+                        'pg_param'       => 'files_page',
+                        'pg_current'     => $files_current_page ?? 1,
+                        'pg_total_pages' => $files_total_pages ?? 1,
+                        'pg_total_rows'  => $filesTotalRows,
+                        'pg_per_page'    => $files_per_page ?? 6,
+                        'pg_label'       => 'files',
+                    ]); ?>
                 <?php else: ?>
                     <div class="pd-empty">
                         <i class="fa-solid fa-folder-open pd-empty-ico"></i>
@@ -941,7 +1024,7 @@
                 <div class="pd-meta-row">
                     <span class="pd-meta-label">Attached Files</span>
                     <span class="pd-meta-value">
-                        <?= count($product_files) ?> format<?= count($product_files) > 1 ? 's' : '' ?>
+                        <?= $filesTotalRows ?> format<?= $filesTotalRows !== 1 ? 's' : '' ?>
                     </span>
                 </div>
 
@@ -971,20 +1054,20 @@
             </div>
 
             <!-- Digital Storage Summary -->
-            <?php if (!empty($product_files)): ?>
+            <?php if ($filesTotalRows > 0): ?>
                 <div class="pd-storage">
                     <h6 class="pd-storage-title">
                         <i class="fa-solid fa-hard-drive"></i>Storage Summary
                     </h6>
                     <p class="pd-storage-note">
-                        Total payload size across all <?= count($product_files) ?> digital formats:
+                        Total payload size across all <?= $filesTotalRows ?> digital formats:
                     </p>
                     <p class="pd-storage-size">
                         <?php
-                        if ($total_size_bytes > 1048576) {
-                            echo number_format($total_size_bytes / 1048576, 2) . ' MB';
+                        if ($totalSizeAllBytes > 1048576) {
+                            echo number_format($totalSizeAllBytes / 1048576, 2) . ' MB';
                         } else {
-                            echo number_format($total_size_bytes / 1024, 1) . ' KB';
+                            echo number_format($totalSizeAllBytes / 1024, 1) . ' KB';
                         }
                         ?>
                     </p>

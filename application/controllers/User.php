@@ -102,9 +102,60 @@ class User extends CI_Controller
 
         $this->load->model('Credit_model');
         $data['plans'] = $this->db->where('status', 1)->order_by('sort_order', 'ASC')->get('credit_plans')->result();
-        $data['conversions'] = $this->db->where('user_id', $id)->order_by('id', 'DESC')->limit(15)->get('photocad_conversions')->result();
-        $data['transactions'] = $this->db->where('user_id', $id)->order_by('id', 'DESC')->limit(20)->get('credit_transactions')->result();
-        $data['purchases'] = $this->db->where('user_id', $id)->order_by('id', 'DESC')->limit(15)->get('credit_purchases')->result();
+
+        // Full user totals for KPI cards (independent of pagination)
+        $convTotalRows = (int)$this->db->where('user_id', $id)->count_all_results('photocad_conversions');
+        $txTotalRows = (int)$this->db->where('user_id', $id)->count_all_results('credit_transactions');
+        $purchTotalRows = (int)$this->db->where('user_id', $id)->count_all_results('credit_purchases');
+
+        $spentRow = $this->db->query("
+            SELECT
+                COALESCE(SUM(CASE WHEN type = 'debit' AND source = 'photocad_convert' THEN amount ELSE 0 END), 0) AS spent,
+                COALESCE(SUM(CASE WHEN type = 'refund' THEN amount ELSE 0 END), 0) AS refunded
+            FROM credit_transactions
+            WHERE user_id = ?
+        ", [$id])->row();
+        $netSpent = $spentRow ? max(0, (int)$spentRow->spent - (int)$spentRow->refunded) : 0;
+
+        // Paginated PhotoCAD Conversion History
+        $convPerPage = 5;
+        $convPage = max(1, (int)$this->input->get('conv_page'));
+        $convTotalPages = ($convTotalRows > 0) ? (int)ceil($convTotalRows / $convPerPage) : 1;
+        if ($convPage > $convTotalPages) $convPage = $convTotalPages;
+        $convOffset = ($convPage - 1) * $convPerPage;
+
+        $data['conversions'] = $this->db
+            ->where('user_id', $id)
+            ->order_by('id', 'DESC')
+            ->limit($convPerPage, $convOffset)
+            ->get('photocad_conversions')
+            ->result();
+        $data['conv_current_page'] = $convPage;
+        $data['conv_total_pages'] = $convTotalPages;
+        $data['conv_total_rows'] = $convTotalRows;
+        $data['conv_per_page'] = $convPerPage;
+
+        // Paginated Credit Transaction Ledger
+        $txPerPage = 5;
+        $txPage = max(1, (int)$this->input->get('tx_page'));
+        $txTotalPages = ($txTotalRows > 0) ? (int)ceil($txTotalRows / $txPerPage) : 1;
+        if ($txPage > $txTotalPages) $txPage = $txTotalPages;
+        $txOffset = ($txPage - 1) * $txPerPage;
+
+        $data['transactions'] = $this->db
+            ->where('user_id', $id)
+            ->order_by('id', 'DESC')
+            ->limit($txPerPage, $txOffset)
+            ->get('credit_transactions')
+            ->result();
+        $data['tx_current_page'] = $txPage;
+        $data['tx_total_pages'] = $txTotalPages;
+        $data['tx_total_rows'] = $txTotalRows;
+        $data['tx_per_page'] = $txPerPage;
+
+        $data['total_conversions_count'] = $convTotalRows;
+        $data['total_purchases_count'] = $purchTotalRows;
+        $data['net_credits_spent'] = $netSpent;
 
         $this->load->view('header_view', $data);
         $this->load->view('user_detail', $data);

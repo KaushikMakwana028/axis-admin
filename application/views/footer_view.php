@@ -3,10 +3,12 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 $CI = &get_instance();
 $seg1 = strtolower((string) $CI->uri->segment(1));
-$isDashNav = ($seg1 === 'dashboard' || $seg1 === '');
-$isProdNav = ($seg1 === 'product');
-$isUserNav = ($seg1 === 'user' || $seg1 === 'users');
-$isPcNav   = ($seg1 === 'photocad');
+$ctrl = strtolower((string) $CI->router->fetch_class());
+$isDashNav = ($ctrl === 'dashboard' || $seg1 === 'dashboard' || $seg1 === '');
+$isProdNav = ($ctrl === 'product' || $seg1 === 'product');
+$isUserNav = ($ctrl === 'user' || $seg1 === 'user' || $seg1 === 'users');
+$isPcNav   = ($ctrl === 'photocad' || $seg1 === 'photocad');
+$isMoreNav = (!$isDashNav && !$isProdNav && !$isUserNav && !$isPcNav);
 ?>
             </div><!-- /.adm-page-content -->
 
@@ -44,7 +46,7 @@ $isPcNav   = ($seg1 === 'photocad');
                     <span>PhotoCAD</span>
                 </span>
             </a>
-            <button type="button" class="fb-bot-nav-item" id="fbBotNavMoreBtn" aria-label="More navigation">
+            <button type="button" class="fb-bot-nav-item <?= $isMoreNav ? 'active' : '' ?>" id="fbBotNavMoreBtn" aria-label="More navigation" aria-controls="side" aria-expanded="false">
                 <span class="fb-bot-nav-pill">
                     <i class="fa-solid fa-bars"></i>
                     <span>More</span>
@@ -97,6 +99,7 @@ $isPcNav   = ($seg1 === 'photocad');
             side.classList.toggle('open', open);
             ov.classList.toggle('on', open);
             if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (moreBtn) moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         }
         if (menuBtn) menuBtn.addEventListener('click', () => toggleSidebar(true));
         if (closeBtn) closeBtn.addEventListener('click', () => toggleSidebar(false));
@@ -182,9 +185,28 @@ $isPcNav   = ($seg1 === 'photocad');
                 return url.toString();
             }
 
+            const PANEL_SELECTOR = '.ax-wrap .ax-panel, [data-ax-ajax-panel]';
+
+            function findMatchingPanel(doc, curPanel) {
+                if (curPanel && curPanel.id) {
+                    const byId = doc.getElementById(curPanel.id);
+                    if (byId) return byId;
+                }
+                const curPanels = [...document.querySelectorAll(PANEL_SELECTOR)];
+                const idx = curPanels.indexOf(curPanel);
+                const nextPanels = [...doc.querySelectorAll(PANEL_SELECTOR)];
+                if (idx >= 0 && nextPanels[idx]) {
+                    return nextPanels[idx];
+                }
+                return nextPanels[0] || null;
+            }
+
             async function axLoadPanel(url, options) {
                 const opts = options || {};
-                const panel = document.querySelector('.ax-wrap .ax-panel');
+                const allCurPanels = [...document.querySelectorAll(PANEL_SELECTOR)];
+                const panel = (opts.targetPanel && document.contains(opts.targetPanel))
+                    ? opts.targetPanel
+                    : allCurPanels[0];
                 if (!panel) {
                     window.location.href = url;
                     return;
@@ -211,12 +233,25 @@ $isPcNav   = ($seg1 === 'photocad');
                     if (!res.ok) throw new Error('Request failed');
                     const html = await res.text();
                     const doc = new DOMParser().parseFromString(html, 'text/html');
-                    const nextPanel = doc.querySelector('.ax-wrap .ax-panel');
-                    if (!nextPanel) {
-                        window.location.href = url;
-                        return;
+
+                    if (opts.syncAllPanels) {
+                        const nextPanels = [...doc.querySelectorAll(PANEL_SELECTOR)];
+                        if (nextPanels.length === 0) {
+                            window.location.href = url;
+                            return;
+                        }
+                        allCurPanels.forEach(function (curP, i) {
+                            const match = (curP.id && doc.getElementById(curP.id)) || nextPanels[i];
+                            if (match) curP.innerHTML = match.innerHTML;
+                        });
+                    } else {
+                        const nextPanel = findMatchingPanel(doc, panel);
+                        if (!nextPanel) {
+                            window.location.href = url;
+                            return;
+                        }
+                        panel.innerHTML = nextPanel.innerHTML;
                     }
-                    panel.innerHTML = nextPanel.innerHTML;
 
                     const curHead = document.querySelector('.ax-wrap .ax-head-title h1');
                     const nextHead = doc.querySelector('.ax-wrap .ax-head-title h1');
@@ -249,28 +284,28 @@ $isPcNav   = ($seg1 === 'photocad');
 
             document.addEventListener('submit', function (e) {
                 const form = e.target;
-                if (!form || !form.matches('.ax-wrap .ax-panel .ax-toolbar')) return;
+                if (!form || !form.matches('.ax-wrap .ax-panel .ax-toolbar, [data-ax-ajax-panel] .ax-toolbar')) return;
                 if ((form.getAttribute('method') || 'GET').toUpperCase() !== 'GET') return;
                 e.preventDefault();
-                axLoadPanel(buildFormUrl(form));
+                axLoadPanel(buildFormUrl(form), { targetPanel: form.closest(PANEL_SELECTOR) });
             });
 
             document.addEventListener('change', function (e) {
                 const sel = e.target;
-                if (!sel || !sel.matches('.ax-wrap .ax-panel .ax-filter-select')) return;
+                if (!sel || !sel.matches('.ax-wrap .ax-panel .ax-filter-select, [data-ax-ajax-panel] .ax-filter-select')) return;
                 const form = sel.closest('form.ax-toolbar');
                 if (!form) return;
-                axLoadPanel(buildFormUrl(form));
+                axLoadPanel(buildFormUrl(form), { targetPanel: form.closest(PANEL_SELECTOR) });
             });
 
             document.addEventListener('input', function (e) {
                 const inp = e.target;
-                if (!inp || !inp.matches('.ax-wrap .ax-panel .ax-search input')) return;
+                if (!inp || !inp.matches('.ax-wrap .ax-panel .ax-search input, [data-ax-ajax-panel] .ax-search input')) return;
                 const form = inp.closest('form.ax-toolbar');
                 if (!form) return;
                 clearTimeout(searchTimer);
                 searchTimer = setTimeout(function () {
-                    axLoadPanel(buildFormUrl(form));
+                    axLoadPanel(buildFormUrl(form), { targetPanel: form.closest(PANEL_SELECTOR) });
                 }, 260);
             });
 
@@ -305,16 +340,16 @@ $isPcNav   = ($seg1 === 'photocad');
                     return;
                 }
 
-                const ajaxNav = e.target.closest('.ax-wrap .ax-panel .ax-pill-link, .ax-wrap .ax-panel .ax-foot a.page-link, .ax-wrap .ax-panel .ax-search a');
-                if (ajaxNav && ajaxNav.href && !ajaxNav.getAttribute('href').startsWith('#')) {
+                const ajaxNav = e.target.closest('.ax-wrap .ax-panel .ax-pill-link, .ax-wrap .ax-panel .ax-foot a.page-link, .ax-wrap .ax-panel .ax-search a, [data-ax-ajax-panel] .ax-foot a.page-link');
+                if (ajaxNav && ajaxNav.href && !ajaxNav.getAttribute('href').startsWith('#') && !ajaxNav.closest('.disabled')) {
                     e.preventDefault();
-                    axLoadPanel(ajaxNav.href);
+                    axLoadPanel(ajaxNav.href, { targetPanel: ajaxNav.closest(PANEL_SELECTOR) });
                 }
             });
 
             window.addEventListener('popstate', function () {
-                if (document.querySelector('.ax-wrap .ax-panel')) {
-                    axLoadPanel(window.location.href, { skipPush: true });
+                if (document.querySelector(PANEL_SELECTOR)) {
+                    axLoadPanel(window.location.href, { skipPush: true, syncAllPanels: true });
                 }
             });
 

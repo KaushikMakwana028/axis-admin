@@ -2,18 +2,10 @@
 <?php
 $userInitials = strtoupper(substr(trim($user->name ?: 'U'), 0, 2)) ?: 'U';
 $userCredits = isset($user->credits) ? (int)$user->credits : 0;
-$totalConvs = !empty($conversions) ? count($conversions) : 0;
-$totalSpent = 0;
-if (!empty($transactions)) {
-    foreach ($transactions as $t) {
-        if ($t->type === 'debit' && $t->source === 'photocad_convert') {
-            $totalSpent += (int)$t->amount;
-        } elseif ($t->type === 'refund') {
-            $totalSpent = max(0, $totalSpent - (int)$t->amount);
-        }
-    }
-}
-$totalPurchases = !empty($purchases) ? count($purchases) : 0;
+$totalConvs = isset($total_conversions_count) ? (int)$total_conversions_count : (!empty($conversions) ? count($conversions) : 0);
+$totalSpent = isset($net_credits_spent) ? (int)$net_credits_spent : 0;
+$totalPurchases = isset($total_purchases_count) ? (int)$total_purchases_count : (!empty($purchases) ? count($purchases) : 0);
+$txTotalRows = isset($tx_total_rows) ? (int)$tx_total_rows : (!empty($transactions) ? count($transactions) : 0);
 ?>
 
 <div class="ax-wrap">
@@ -192,14 +184,14 @@ $totalPurchases = !empty($purchases) ? count($purchases) : 0;
 
     <?php if ((int)$user->role !== 1): ?>
     <!-- PhotoCAD Conversions History Panel -->
-    <div class="ax-panel">
+    <div class="ax-panel" id="userConversionsPanel">
         <div class="ax-panel-head">
             <div class="ax-panel-head-left">
                 <div class="ax-panel-ico"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
                 <h3>PhotoCAD Conversion History</h3>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <span class="ax-panel-count"><?= $totalConvs ?> Shown</span>
+                <span class="ax-panel-count"><?= number_format($totalConvs) ?> Total</span>
                 <a href="<?= base_url('photocad/conversions?user_id=' . $user->id) ?>" class="ax-btn sm">View All</a>
             </div>
         </div>
@@ -241,6 +233,15 @@ $totalPurchases = !empty($purchases) ? count($purchases) : 0;
                     </div>
                 </div>
             <?php endforeach; ?>
+            <?php $this->load->view('partials/ax_pagination', [
+                'pg_base_url'    => 'user/detail/' . (int)$user->id,
+                'pg_param'       => 'conv_page',
+                'pg_current'     => $conv_current_page ?? 1,
+                'pg_total_pages' => $conv_total_pages ?? 1,
+                'pg_total_rows'  => $conv_total_rows ?? $totalConvs,
+                'pg_per_page'    => $conv_per_page ?? 5,
+                'pg_label'       => 'conversions',
+            ]); ?>
         <?php else: ?>
             <div class="ax-empty">
                 <div class="ax-empty-ico"><i class="fa-solid fa-vector-square"></i></div>
@@ -251,13 +252,13 @@ $totalPurchases = !empty($purchases) ? count($purchases) : 0;
     </div>
 
     <!-- Credit Transaction Ledger Panel -->
-    <div class="ax-panel mb-0">
+    <div class="ax-panel mb-0" id="userLedgerPanel">
         <div class="ax-panel-head">
             <div class="ax-panel-head-left">
                 <div class="ax-panel-ico"><i class="fa-solid fa-clock-rotate-left"></i></div>
                 <h3>Credit Transaction Ledger</h3>
             </div>
-            <span class="ax-panel-count"><?= !empty($transactions) ? count($transactions) : 0 ?> Entries</span>
+            <span class="ax-panel-count"><?= number_format($txTotalRows) ?> Entries</span>
         </div>
 
         <?php if (!empty($transactions)): ?>
@@ -279,6 +280,15 @@ $totalPurchases = !empty($purchases) ? count($purchases) : 0;
                     <div class="small text-muted"><?= date('d M Y, h:i A', strtotime($tx->created_at)) ?></div>
                 </div>
             <?php endforeach; ?>
+            <?php $this->load->view('partials/ax_pagination', [
+                'pg_base_url'    => 'user/detail/' . (int)$user->id,
+                'pg_param'       => 'tx_page',
+                'pg_current'     => $tx_current_page ?? 1,
+                'pg_total_pages' => $tx_total_pages ?? 1,
+                'pg_total_rows'  => $tx_total_rows ?? $txTotalRows,
+                'pg_per_page'    => $tx_per_page ?? 5,
+                'pg_label'       => 'entries',
+            ]); ?>
         <?php else: ?>
             <div class="ax-empty">
                 <div class="ax-empty-ico"><i class="fa-solid fa-receipt"></i></div>
